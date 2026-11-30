@@ -39,7 +39,7 @@ const ALL_TABS = [
   { id: "guide-stats", icon: "📊", label: "내 통계" },
   { id: "sales", icon: "💼", label: "영업 정산" },
   { id: "sales-holiday", icon: "🏖", label: "영업 휴무" },
-  { id: "requests", icon: "✉️", label: "요청사항" },
+  { id: "requests", icon: "📢", label: "공지 · 요청" },
   { id: "dev", icon: "⚙️", label: "개발" },
 ];
 
@@ -213,7 +213,7 @@ export default function AppLayout() {
           <span className="al-brand">서울시티투어</span>
         </div>
         <div className="al-header-right">
-          {/* 받은 요청사항 (팝업 + 남은 요청 버튼) */}
+          {/* 받은 📢 공지 · ✉️ 요청 (팝업 + 공지함 · 남은 요청 버튼) */}
           <RequestNotice />
           <span className="al-role-badge">{roleLabel}</span>
           <span className="al-username">{name}</span>

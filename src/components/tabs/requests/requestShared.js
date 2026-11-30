@@ -15,3 +15,9 @@ export const fmtDateTime = (s) => {
 };
 
 export const ROLE_LABEL = { ROLE_SALES: "영업", ROLE_GUIDE: "가이드" };
+
+// 📢 공지인지 (예전 기록은 type 이 없음 = ✉️ 요청)
+export const isNotice = (r) => r?.type === "NOTICE";
+
+// 받는 사람 역할 → 영업 / 가이드 / 기타
+export const roleGroup = (role) => ROLE_LABEL[role] || "기타";
