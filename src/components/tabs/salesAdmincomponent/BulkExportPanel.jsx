@@ -36,7 +36,7 @@ export default function BulkExportPanel({ summary, year, month, total }) {
       summary
         .filter((u) => picked.includes(u.username))
         .map(async (u) => {
-          const base = { name: u.name, author: u.username };
+          const base = { name: u.name, author: u.name || u.username };
           if (kind === "receipt") {
             const r = await api.getReceipts(u.username, year, month);
             return { ...base, receipts: r.data };

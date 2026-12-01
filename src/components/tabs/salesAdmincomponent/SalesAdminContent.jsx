@@ -463,7 +463,7 @@ export default function SalesAdminContent() {
 
   const startMeter = prevMeterRef.current || prevMeter;
   // 엑셀 / 인쇄에 넘길 값 (작성자 = 그 사람 아이디, 영업 정산 화면과 같음)
-  const author = selectedUser?.username || "";
+  const author = selectedUser?.name || selectedUser?.username || ""; // 엑셀 · 인쇄 작성자: 성함
   const exportDriving = { year, month, author, driving: monthDriving, startMeter: monthStartMeter };
   const exportReceipt = { year, month, author, receipts };
 

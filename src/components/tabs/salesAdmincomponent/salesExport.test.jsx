@@ -73,6 +73,7 @@ beforeEach(() => {
     close: () => {},
   }));
   sessionStorage.setItem("username", "kim");
+  sessionStorage.setItem("name", "김영업");
 });
 afterEach(() => {
   global.Date = RealDate;
@@ -174,7 +175,7 @@ describe("한꺼번에 받기", () => {
     expect(salesAdminApi.getDriving).toHaveBeenCalledWith("lee", 2026, 10);
 
     // 한 사람 엑셀과 같은 시트
-    downloadDrivingExcel({ year: 2026, month: 10, author: "kim", driving: (await salesAdminApi.getDriving()).data, startMeter: 850 });
+    downloadDrivingExcel({ year: 2026, month: 10, author: "김영업", driving: (await salesAdminApi.getDriving()).data, startMeter: 850 });
     const [single] = XLSX.writeFile.mock.calls[1];
     expect(wb.Sheets["김영업"]).toEqual(single.Sheets[single.SheetNames[0]]);
   });
@@ -191,17 +192,17 @@ describe("한꺼번에 받기", () => {
     expect(salesAdminApi.getReceipts).toHaveBeenCalledTimes(1);
     expect(salesAdminApi.getReceipts).toHaveBeenCalledWith("kim", 2026, 10);
     const bulk = printed.at(-1);
-    expect(bulk).toContain("작성자: kim");
-    expect(bulk).not.toContain("작성자: lee");
+    expect(bulk).toContain("작성자: 김영업");
+    expect(bulk).not.toContain("작성자: 이영업");
 
     // 두 명이면 쪽 나눔
     fireEvent.click(screen.getByLabelText("이영업"));
     fireEvent.click(screen.getByText("🖨 인쇄"));
     await waitFor(() => expect(printed.at(-1).split("page-break-after").length).toBe(2));
-    expect(printed.at(-1)).toContain("작성자: lee");
+    expect(printed.at(-1)).toContain("작성자: 이영업");
 
     // 한 사람 인쇄 본문이 그대로 들어 있음
-    printReceipt({ year: 2026, month: 10, author: "kim", receipts: (await salesAdminApi.getReceipts()).data });
+    printReceipt({ year: 2026, month: 10, author: "김영업", receipts: (await salesAdminApi.getReceipts()).data });
     const body = printed.at(-1).split("<body>")[1].split("<script>")[0].trim();
     expect(printed.at(-2)).toContain(body);
   });

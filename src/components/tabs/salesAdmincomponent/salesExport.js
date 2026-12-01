@@ -3,7 +3,7 @@ import { formatDrivingTime } from "./DrivingTimeFields";
 import { fmt, calcDistances, sumDist, isPersonal } from "./salesShared";
 
 // 📥 엑셀 · 🖨 인쇄 (영업 정산 · 영업 정산관리 공용)
-//   author : 작성자 (아이디)
+//   author : 작성자 (성함 – 없으면 아이디)
 //   driving / receipts : 그 달 운행일지 / 법인카드 목록
 //   startMeter : 지난달 마지막 미터기 (없으면 시작 미터기) → 그 달 첫 운행거리도 화면과 같게 계산
 
@@ -362,7 +362,7 @@ const receiptPrintParts = ({ year, month, author, receipts }) => {
       `, body: `
       <h2>신용카드 매출전표 등 수취금액 합계표</h2>
       <div class="info">
-        <span>20&nbsp;&nbsp;&nbsp;년&nbsp;&nbsp;&nbsp;${month}&nbsp;&nbsp;&nbsp;월</span>
+        <span>${year}&nbsp;&nbsp;&nbsp;년&nbsp;&nbsp;&nbsp;${month}&nbsp;&nbsp;&nbsp;월</span>
         <span>작성자: ${author}</span>
         <span>신용카드 번호: ${escHtml(cards.join(", "))}</span>
       </div>

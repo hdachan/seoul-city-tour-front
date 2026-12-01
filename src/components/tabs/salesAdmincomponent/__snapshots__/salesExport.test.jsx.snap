@@ -3,13 +3,13 @@
 exports[`영업 정산 – 엑셀 · 인쇄 결과 1`] = `
 Object {
   "drivingExcel": Object {
-    "fileName": "2026년_10월_운행일지_kim.xlsx",
+    "fileName": "2026년_10월_운행일지_김영업.xlsx",
     "rows": Array [
       Array [
         "2026년 10월 운행일지",
       ],
       Array [
-        "작성자: kim",
+        "작성자: 김영업",
         "",
         "",
         "",
@@ -186,7 +186,7 @@ Object {
       },
       "A2": Object {
         "t": "s",
-        "v": "작성자: kim",
+        "v": "작성자: 김영업",
       },
       "A3": Object {
         "t": "s",
@@ -551,7 +551,7 @@ Object {
         @media print { @page { size: A4 landscape; margin: 8mm; } }
       </style></head><body>
       <h2>2026년 10월 운행일지</h2>
-      <div class=\\"info\\">작성자: kim</div>
+      <div class=\\"info\\">작성자: 김영업</div>
       <table>
         <thead><tr>
           <th>날짜</th><th>구분</th><th>시간</th><th>도착지</th>
@@ -643,7 +643,7 @@ Object {
       <script>window.onload=()=>{window.print();window.close();}</script>
       </body></html>",
   "receiptExcel": Object {
-    "fileName": "2026년_10월_신용카드매출전표_kim.xlsx",
+    "fileName": "2026년_10월_신용카드매출전표_김영업.xlsx",
     "rows": Array [
       Array [
         "신용카드 매출전표 등 수취금액 합계표",
@@ -651,7 +651,7 @@ Object {
       Array [
         "2026  년  10  월",
         "",
-        "작성자: kim",
+        "작성자: 김영업",
         "",
         "",
         "",
@@ -1192,7 +1192,7 @@ Object {
       },
       "C2": Object {
         "t": "s",
-        "v": "작성자: kim",
+        "v": "작성자: 김영업",
       },
       "C20": Object {
         "t": "s",
@@ -1778,8 +1778,8 @@ Object {
       </style></head><body>
       <h2>신용카드 매출전표 등 수취금액 합계표</h2>
       <div class=\\"info\\">
-        <span>20&nbsp;&nbsp;&nbsp;년&nbsp;&nbsp;&nbsp;10&nbsp;&nbsp;&nbsp;월</span>
-        <span>작성자: kim</span>
+        <span>2026&nbsp;&nbsp;&nbsp;년&nbsp;&nbsp;&nbsp;10&nbsp;&nbsp;&nbsp;월</span>
+        <span>작성자: 김영업</span>
         <span>신용카드 번호: 1234-5678</span>
       </div>
       <table style=\\"table-layout:fixed\\">

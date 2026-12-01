@@ -548,15 +548,17 @@ export default function SalesContent({ viewAs = null, initialYear, initialMonth 
     }
   };
 
+  // 엑셀 · 인쇄 작성자: 성함 (없으면 아이디)
+  const author = viewAs ? viewAs.name || viewAsUser : sessionStorage.getItem("name") || username;
   // 엑셀 / 인쇄 (salesExport.js 공용)
   const exportDriving = {
     year,
     month,
-    author: username,
+    author,
     driving: monthDriving,
     startMeter: monthStartMeter,
   };
-  const exportReceipt = { year, month, author: username, receipts };
+  const exportReceipt = { year, month, author, receipts };
   const downloadDrivingExcel = () => exportDrivingExcel(exportDriving);
   const printDriving = () => exportPrintDriving(exportDriving);
   const downloadReceiptExcel = () => exportReceiptExcel(exportReceipt);
