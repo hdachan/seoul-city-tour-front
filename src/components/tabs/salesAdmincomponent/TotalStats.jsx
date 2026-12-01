@@ -159,8 +159,9 @@ export default function TotalStats({
       </tr>`,
       )
       .join("");
+    // 총계는 주유 금액 합계만 (거리 · 주유량 · 평균은 비움)
     const totalRow = `<tr class="total">
-        <td>총 계</td>${cells(workDist, personalDist, companyFuelL, companyFuelC, personalFuelC)}
+        <td>총 계</td>${cells(0, 0, 0, companyFuelC, personalFuelC)}
         <td></td>
       </tr>`;
 
