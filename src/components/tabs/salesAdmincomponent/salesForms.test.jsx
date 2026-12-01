@@ -9,6 +9,7 @@ import SalesContent from "./SalesContent";
 import SalesAdminContent from "./SalesAdminContent";
 import SalesAdminStatsTab from "./SalesAdminStatsTab";
 import SalesDrivingStats from "./SalesDrivingStats";
+import ReceiptModal from "./ReceiptModal";
 import { salesApi, salesAdminApi, salesHolidayApi } from "../../../api/sales";
 import { salesViewAsApis } from "../../../api/salesViewAs";
 
@@ -1025,6 +1026,40 @@ describe("영업 정산 통계 탭", () => {
     expect(screen.getAllByText("김영업").length).toBeGreaterThan(0);
   });
 
+  test("사람 통계 – 💳 카드 사용 탭: 그 달 카드 내역 · 법인 / 개인 합계 (조회만)", async () => {
+    salesAdminApi.getReceipts.mockImplementation(() =>
+      ok([
+        { id: 1, date: "2026-10-05", category: "식대", totalAmount: 11000, companyName: "식당", note: "점심" },
+        { id: 2, date: "2026-10-06", category: "개인사용", totalAmount: 5000, companyName: "편의점", note: "간식" },
+      ]),
+    );
+    render(<SalesAdminStatsTab />);
+    const names = await screen.findAllByText("김영업");
+    fireEvent.click(names[names.length - 1]);
+    fireEvent.click(await screen.findByText("💳 카드 사용"));
+    expect(await screen.findByText("식당")).toBeInTheDocument();
+    expect(salesAdminApi.getReceipts).toHaveBeenCalledWith("kim", 2026, 10);
+    expect(screen.getByText("편의점")).toBeInTheDocument();
+    expect(screen.getByText(/법인 1건 · 11,000원/)).toBeInTheDocument();
+    expect(screen.getByText(/개인 1건 · 5,000원/)).toBeInTheDocument();
+    expect(screen.queryByText("＋ 법인")).toBeNull(); // 조회만
+    fireEvent.click(screen.getByText("🚗 운행 통계"));
+    expect(await screen.findByText("김영업님 · 2026년 10월 통계")).toBeInTheDocument();
+  });
+
+  test("지출내역 입력창 – 주유비 안내, 주유처럼 보이면 경고 (저장은 됨)", () => {
+    const Wrap = ({ form }) => (
+      <ReceiptModal form={form} setForm={() => {}} mode="법인" onClose={() => {}} onSubmit={() => {}} />
+    );
+    const { rerender } = render(<Wrap form={{ note: "점심" }} />);
+    expect(screen.getByText("주유비는 여기 안 적어도 돼요.")).toBeInTheDocument();
+    expect(screen.queryByText(/주유비 같아요/)).toBeNull();
+    rerender(<Wrap form={{ note: "주유비" }} />);
+    expect(screen.getByText(/주유비 같아요/)).toBeInTheDocument();
+    rerender(<Wrap form={{ note: "출장", companyName: "안현주유소" }} />);
+    expect(screen.getByText(/주유비 같아요/)).toBeInTheDocument();
+  });
+
   test("입력 현황 카드 누르면 상세, 체크 이모티콘 없음, 법인카드 법인 / 개인", async () => {
     salesAdminApi.getSummary.mockImplementation(() =>
       ok([{ username: "kim", name: "김영업", receiptTotal: 16000, receiptPersonal: 5000, receiptCount: 2, enteredDates: [] }]),
@@ -1063,7 +1098,7 @@ describe("지출내역 – 카테고리 칸 없음, 사용 이유 필수", () =>
     expect(modal().querySelector('[aria-label="카테고리"]')).toBeNull();
     expect(modal().textContent).not.toContain("카테고리");
     expect(modal().textContent).toContain("사용 이유 *");
-    expect(modal().textContent).toContain("주유는 여기 말고 운행일지의 ⛽ 주유 추가에 적어주세요.");
+    expect(modal().textContent).toContain("주유비는 여기 안 적어도 돼요.");
     expect(modal().querySelectorAll("input[type=text]")[1].value).toBe("1234-5678"); // 내 카드번호 미리 채움
     setValue(modal().querySelector("input[type=number]"), "7000");
     // 사용 이유가 비었거나 띄어쓰기만이면 저장 안 됨

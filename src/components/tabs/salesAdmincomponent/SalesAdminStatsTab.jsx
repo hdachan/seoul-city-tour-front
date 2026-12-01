@@ -2,6 +2,10 @@ import { useEffect, useState } from "react";
 import TotalStats from "./TotalStats";
 import SalesDrivingStats from "./SalesDrivingStats";
 import BulkExportPanel from "./BulkExportPanel";
+import ReceiptTable from "./ReceiptTable";
+import ExportMenu from "./ExportMenu";
+import { downloadReceiptExcel, printReceipt } from "./salesExport";
+import { fmtWon, isPersonal } from "./salesShared";
 import { salesAdminApi as api } from "../../../api/sales";
 import { useDateRollover } from "../../../utils/useToday";
 import "./sales.css";
@@ -14,6 +18,7 @@ export default function SalesAdminStatsTab() {
   const [summary, setSummary] = useState([]);
   const [selectedUser, setSelectedUser] = useState(null);
   const [error, setError] = useState("");
+  const [view, setView] = useState("driving"); // 사람 화면: 🚗 운행 통계 / 💳 카드 사용
 
   const loadSummary = () => {
     setError("");
@@ -83,6 +88,23 @@ export default function SalesAdminStatsTab() {
             </select>
             <span className="sl-filter-name">{selectedUser.name}</span>
           </div>
+          <div className="sl-tab-bar sl-tab-bar-flush">
+            {[
+              { id: "driving", label: "🚗 운행 통계" },
+              { id: "receipt", label: "💳 카드 사용" },
+            ].map((t) => (
+              <button
+                key={t.id}
+                className={`sl-tab ${view === t.id ? "active" : ""}`}
+                onClick={() => setView(t.id)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+          {view === "receipt" ? (
+            <StatsReceipts user={selectedUser} year={year} month={month} />
+          ) : (
           <div className="sl-tab-panel">
             <SalesDrivingStats
               holidays={
@@ -95,6 +117,7 @@ export default function SalesAdminStatsTab() {
               month={month}
             />
           </div>
+          )}
         </>
       ) : (
         <>
@@ -118,6 +141,63 @@ export default function SalesAdminStatsTab() {
           />
         </>
       )}
+    </div>
+  );
+}
+
+// 💳 카드 사용 (조회만) – 그 달 그 사람 법인카드 · 개인사용 내역 + 엑셀 · 인쇄
+function StatsReceipts({ user, year, month }) {
+  const [receipts, setReceipts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let alive = true;
+    setLoading(true);
+    setError("");
+    api
+      .getReceipts(user.username, year, month)
+      .then((r) => alive && setReceipts(r.data || []))
+      .catch(() => alive && setError("카드 사용 내역을 불러오지 못했습니다."))
+      .finally(() => alive && setLoading(false));
+    return () => {
+      alive = false;
+    };
+  }, [user.username, year, month]);
+
+  const personal = receipts.filter(isPersonal);
+  const company = receipts.filter((r) => !isPersonal(r));
+  const sum = (list) => list.reduce((s, r) => s + (r.totalAmount || 0), 0);
+  const exportArgs = {
+    year,
+    month,
+    author: user.name || user.username,
+    receipts,
+  };
+
+  if (loading) return <p className="sl-muted">불러오는 중...</p>;
+  if (error) return <p className="sl-field-error">⚠ {error}</p>;
+  return (
+    <div>
+      <div className="sl-stats-receipt-head">
+        <strong>
+          {user.name}님 · {year}년 {month}월 카드 사용
+        </strong>
+        <span className="sl-text-blue">
+          법인 {company.length}건 · {fmtWon(sum(company))}
+        </span>
+        <span className="sl-text-pink">
+          개인 {personal.length}건 · {fmtWon(sum(personal))}
+        </span>
+        <span className="sl-spacer" />
+        {receipts.length > 0 && (
+          <ExportMenu
+            onExcel={() => downloadReceiptExcel(exportArgs)}
+            onPrint={() => printReceipt(exportArgs)}
+          />
+        )}
+      </div>
+      <ReceiptTable receipts={receipts} />
     </div>
   );
 }

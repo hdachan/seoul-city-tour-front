@@ -3,6 +3,9 @@ import { fmtWon, formatCard } from "./salesShared";
 import DateField from "./DateField";
 import "./sales.css";
 
+const FUEL_NOTE = /주유|기름|유류|경유|휘발유|LPG/i;
+const FUEL_COMPANY = /주유소|에너지|오일|oil/i;
+
 // 💳 법인카드 지출내역 추가/수정 입력창 (영업 정산 · 영업 정산관리 공용)
 //   form / setForm  : 입력값 (화면마다 자기 상태를 넘김)
 //   dateMin/dateMax : 고를 수 있는 날짜 범위 (없으면 제한 없음)
@@ -27,6 +30,9 @@ export default function ReceiptModal({
   const vat = total ? total - supply : 0;
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
   const [reasonError, setReasonError] = useState("");
+  // 사용 이유 · 상호가 주유처럼 보이면 경고 (저장은 막지 않음)
+  const looksFuel =
+    FUEL_NOTE.test(form.note || "") || FUEL_COMPANY.test(form.companyName || "");
   const handleSubmit = (e) => {
     if (!(form.note || "").trim()) {
       e.preventDefault();
@@ -49,6 +55,11 @@ export default function ReceiptModal({
           </button>
         </div>
         <form onSubmit={handleSubmit} className="sl-modal-form">
+          <div className="sl-fuel-notice">
+            ⛽ <strong>주유비는 여기 안 적어도 돼요.</strong>
+            <br />
+            운행일지의 <strong>⛽ 주유 추가</strong>에만 적어주세요.
+          </div>
           <div className="sl-field">
             <label>날짜</label>
             <DateField
@@ -71,9 +82,6 @@ export default function ReceiptModal({
               title="사용 이유를 적어주세요"
               required
             />
-            <p className="sl-hint is-info">
-              주유는 여기 말고 운행일지의 ⛽ 주유 추가에 적어주세요.
-            </p>
           </div>
           <div className="sl-field">
             <label>신용카드 번호</label>
@@ -132,6 +140,11 @@ export default function ReceiptModal({
               onChange={set("companyName")}
             />
           </div>
+          {looksFuel && (
+            <p className="sl-fuel-warn">
+              ⚠ 주유비 같아요. 주유비는 카드 사용에 안 적고 운행일지 ⛽ 주유 추가에만 적어주세요.
+            </p>
+          )}
           {(reasonError || error) && <p className="sl-field-error">⚠ {reasonError || error}</p>}
           <div className="sl-modal-btns">
             <button type="button" className="sl-btn-outline" onClick={onClose}>
