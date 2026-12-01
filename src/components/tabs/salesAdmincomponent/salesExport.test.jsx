@@ -1,10 +1,12 @@
 // 영업 정산 / 영업 정산관리 📥 엑셀 · 🖨 인쇄 결과 테스트
 // - 영업 정산 화면의 엑셀 내용(시트)과 인쇄 화면(HTML)을 스냅샷으로 기록
 // - 영업 정산관리에서 같은 사람·같은 달을 뽑으면 결과가 똑같아야 함
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import * as XLSX from "xlsx";
 import SalesContent from "./SalesContent";
 import SalesAdminContent from "./SalesAdminContent";
+import BulkExportPanel from "./BulkExportPanel";
+import { downloadDrivingExcel, printReceipt } from "./salesExport";
 import { salesApi, salesAdminApi } from "../../../api/sales";
 
 jest.mock("xlsx", () => ({ ...jest.requireActual("xlsx"), writeFile: jest.fn() }));
@@ -67,7 +69,8 @@ beforeEach(() => {
   XLSX.writeFile.mockClear();
   printed = [];
   window.open = jest.fn(() => ({
-    document: { write: (html) => printed.push(html), close: () => {} },
+    document: { open: () => {}, write: (html) => printed.push(html), close: () => {} },
+    close: () => {},
   }));
   sessionStorage.setItem("username", "kim");
 });
@@ -146,4 +149,79 @@ test("영업 정산 – 엑셀 · 인쇄는 ⋯ 안에 숨김, 카드 사용 탭
   fireEvent.click(screen.getByText("💳 카드 사용"));
   await screen.findAllByLabelText("엑셀 · 인쇄");
   expect(screen.queryByText(/카드번호:/)).toBeNull();
+});
+
+// ───────────── 📈 영업 정산 통계 – 한꺼번에 받기 ─────────────
+describe("한꺼번에 받기", () => {
+  const people = [
+    { username: "kim", name: "김영업" },
+    { username: "lee", name: "이영업" },
+  ];
+  const openPanel = () => {
+    render(<BulkExportPanel summary={people} year={2026} month={10} />);
+    fireEvent.click(screen.getByText(/엑셀 · 인쇄 받기/));
+  };
+
+  test("운행일지 엑셀: 파일 하나에 사람마다 시트, 내용은 한 사람씩 받을 때와 똑같음", async () => {
+    salesAdminApi.getDriving = jest.fn(salesAdminApi.getDriving);
+    openPanel();
+    expect(screen.getByText("(2명)")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("📥 엑셀"));
+    await waitFor(() => expect(XLSX.writeFile).toHaveBeenCalled());
+    const [wb, fileName] = XLSX.writeFile.mock.calls[0];
+    expect(fileName).toBe("2026년_10월_운행일지_2명.xlsx");
+    expect(wb.SheetNames).toEqual(["김영업", "이영업"]);
+    expect(salesAdminApi.getDriving).toHaveBeenCalledWith("lee", 2026, 10);
+
+    // 한 사람 엑셀과 같은 시트
+    downloadDrivingExcel({ year: 2026, month: 10, author: "kim", driving: (await salesAdminApi.getDriving()).data, startMeter: 850 });
+    const [single] = XLSX.writeFile.mock.calls[1];
+    expect(wb.Sheets["김영업"]).toEqual(single.Sheets[single.SheetNames[0]]);
+  });
+
+  test("카드 사용 인쇄: 고른 사람만, 창 하나에 사람마다 한 쪽", async () => {
+    salesAdminApi.getReceipts = jest.fn(salesAdminApi.getReceipts);
+    openPanel();
+    fireEvent.click(screen.getByText("💳 카드 사용"));
+    fireEvent.click(screen.getByLabelText("이영업"));
+    expect(screen.getByText("(1명)")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("🖨 인쇄"));
+    await waitFor(() => expect(printed.at(-1)).toContain("신용카드 매출전표"));
+    expect(window.open).toHaveBeenCalledTimes(1);
+    expect(salesAdminApi.getReceipts).toHaveBeenCalledTimes(1);
+    expect(salesAdminApi.getReceipts).toHaveBeenCalledWith("kim", 2026, 10);
+    const bulk = printed.at(-1);
+    expect(bulk).toContain("작성자: kim");
+    expect(bulk).not.toContain("작성자: lee");
+
+    // 두 명이면 쪽 나눔
+    fireEvent.click(screen.getByLabelText("이영업"));
+    fireEvent.click(screen.getByText("🖨 인쇄"));
+    await waitFor(() => expect(printed.at(-1).split("page-break-after").length).toBe(2));
+    expect(printed.at(-1)).toContain("작성자: lee");
+
+    // 한 사람 인쇄 본문이 그대로 들어 있음
+    printReceipt({ year: 2026, month: 10, author: "kim", receipts: (await salesAdminApi.getReceipts()).data });
+    const body = printed.at(-1).split("<body>")[1].split("<script>")[0].trim();
+    expect(printed.at(-2)).toContain(body);
+  });
+
+  test("전체 통계 엑셀 · 인쇄도 접힌 칸 안에", () => {
+    const total = { downloadExcel: jest.fn(), printReport: jest.fn() };
+    render(<BulkExportPanel summary={people} year={2026} month={10} total={total} />);
+    expect(screen.queryByText("📥 전체 통계 엑셀")).toBeNull();
+    fireEvent.click(screen.getByText(/엑셀 · 인쇄 받기/));
+    fireEvent.click(screen.getByText("📥 전체 통계 엑셀"));
+    fireEvent.click(screen.getByText("🖨 전체 통계 인쇄"));
+    expect(total.downloadExcel).toHaveBeenCalledTimes(1);
+    expect(total.printReport).toHaveBeenCalledTimes(1);
+  });
+
+  test("아무도 안 고르면 안 받음", () => {
+    openPanel();
+    fireEvent.click(screen.getByText("전체"));
+    fireEvent.click(screen.getByText("📥 엑셀"));
+    expect(screen.getByText("⚠ 받을 사람을 골라주세요.")).toBeInTheDocument();
+    expect(XLSX.writeFile).not.toHaveBeenCalled();
+  });
 });

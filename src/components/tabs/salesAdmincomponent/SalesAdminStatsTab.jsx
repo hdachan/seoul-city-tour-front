@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import TotalStats from "./TotalStats";
 import SalesDrivingStats from "./SalesDrivingStats";
+import BulkExportPanel from "./BulkExportPanel";
 import { salesAdminApi as api } from "../../../api/sales";
 import { useDateRollover } from "../../../utils/useToday";
 import "./sales.css";
@@ -52,7 +53,10 @@ export default function SalesAdminStatsTab() {
       {selectedUser ? (
         <>
           <div className="sac-filter-bar">
-            <button className="sl-btn-back" onClick={() => setSelectedUser(null)}>
+            <button
+              className="sl-btn-back"
+              onClick={() => setSelectedUser(null)}
+            >
               ← 전체 통계
             </button>
             <select
@@ -81,7 +85,10 @@ export default function SalesAdminStatsTab() {
           </div>
           <div className="sl-tab-panel">
             <SalesDrivingStats
-              holidays={summary.find((u) => u.username === selectedUser.username)?.holidays || []}
+              holidays={
+                summary.find((u) => u.username === selectedUser.username)
+                  ?.holidays || []
+              }
               username={selectedUser.username}
               name={selectedUser.name}
               year={year}
@@ -90,16 +97,26 @@ export default function SalesAdminStatsTab() {
           </div>
         </>
       ) : (
-        <TotalStats
-          summary={summary}
-          year={year}
-          month={month}
-          years={years}
-          months={months}
-          onYearChange={setYear}
-          onMonthChange={setMonth}
-          onUserClick={setSelectedUser}
-        />
+        <>
+          <TotalStats
+            summary={summary}
+            year={year}
+            month={month}
+            years={years}
+            months={months}
+            onYearChange={setYear}
+            onMonthChange={setMonth}
+            onUserClick={setSelectedUser}
+            renderTop={(total) => (
+              <BulkExportPanel
+                summary={summary}
+                year={year}
+                month={month}
+                total={total}
+              />
+            )}
+          />
+        </>
       )}
     </div>
   );

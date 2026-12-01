@@ -7,9 +7,8 @@ import { fmt, calcDistances, sumDist, isPersonal } from "./salesShared";
 //   driving / receipts : 그 달 운행일지 / 법인카드 목록
 //   startMeter : 지난달 마지막 미터기 (없으면 시작 미터기) → 그 달 첫 운행거리도 화면과 같게 계산
 
-// 운행일지 엑셀 다운로드 (월 전체)
-export const downloadDrivingExcel = ({ year, month, author, driving, startMeter }) => {
-  const wb = XLSX.utils.book_new();
+// 운행일지 엑셀 시트 (월 전체, 한 사람)
+const drivingSheet = ({ year, month, author, driving, startMeter }) => {
 
   // 미터기 기반 거리 재계산 (월 전체, 지난달 마지막 미터기부터)
   const sorted = [...driving].sort((a, b) => {
@@ -94,12 +93,19 @@ export const downloadDrivingExcel = ({ year, month, author, driving, startMeter 
     fitToWidth: 1,
     fitToHeight: 0,
   };
-  XLSX.utils.book_append_sheet(wb, ws, `${month}월 운행일지`);
+  return ws;
+};
+
+// 운행일지 엑셀 다운로드 (월 전체)
+export const downloadDrivingExcel = (args) => {
+  const { year, month, author } = args;
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, drivingSheet(args), `${month}월 운행일지`);
   XLSX.writeFile(wb, `${year}년_${month}월_운행일지_${author}.xlsx`);
 };
 
 // 운행일지 인쇄 (월 전체)
-export const printDriving = ({ year, month, author, driving, startMeter }) => {
+const drivingPrintParts = ({ year, month, author, driving, startMeter }) => {
   const sorted = [...driving].sort((a, b) => {
     if (a.date !== b.date) return a.date.localeCompare(b.date);
     if (!a.arrivalTime) return 1;
@@ -138,8 +144,7 @@ export const printDriving = ({ year, month, author, driving, startMeter }) => {
   const totalDist = withDist.reduce((s, d) => s + (d.calcDist || 0), 0);
   const totalFuelL = withDist.reduce((s, d) => s + (d.fuelAmount || 0), 0);
   const totalFuelC = withDist.reduce((s, d) => s + (d.fuelCost || 0), 0);
-  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8">
-      <style>
+  return { style: `
         body { font-family: 맑은고딕, sans-serif; margin: 10mm; }
         h2 { text-align: center; font-size: 15pt; margin-bottom: 4px; }
         .info { font-size: 10pt; margin-bottom: 8px; text-align: right; }
@@ -148,7 +153,7 @@ export const printDriving = ({ year, month, author, driving, startMeter }) => {
         th { background: #f0f0f0; text-align: center; font-weight: bold; }
         .total { font-weight: bold; background: #f0f4ff; }
         @media print { @page { size: A4 landscape; margin: 8mm; } }
-      </style></head><body>
+      `, body: `
       <h2>${year}년 ${month}월 운행일지</h2>
       <div class="info">작성자: ${author}</div>
       <table>
@@ -178,12 +183,7 @@ export const printDriving = ({ year, month, author, driving, startMeter }) => {
             <td colspan="4"></td>
           </tr>
         </tbody>
-      </table>
-      <script>window.onload=()=>{window.print();window.close();}</script>
-      </body></html>`;
-  const w = window.open("", "_blank");
-  w.document.write(html);
-  w.document.close();
+      </table>` };
 };
 
 // 카드 사용 "내 용" 칸: 사용 이유만 (카테고리는 안 씀)
@@ -209,9 +209,8 @@ export const receiptTotals = (receipts) => {
 const escHtml = (v) =>
   String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" })[c]);
 
-// 법인카드 엑셀 다운로드
-export const downloadReceiptExcel = ({ year, month, author, receipts }) => {
-  const wb = XLSX.utils.book_new();
+// 법인카드 엑셀 시트 (한 사람)
+const receiptSheet = ({ year, month, author, receipts }) => {
   const titleRow = [["신용카드 매출전표 등 수취금액 합계표"]];
   const infoRow = [
     [
@@ -287,7 +286,14 @@ export const downloadReceiptExcel = ({ year, month, author, receipts }) => {
     fitToWidth: 1,
     fitToHeight: 0,
   };
-  XLSX.utils.book_append_sheet(wb, ws, `${month}월 법인카드`);
+  return ws;
+};
+
+// 법인카드 엑셀 다운로드
+export const downloadReceiptExcel = (args) => {
+  const { year, month, author } = args;
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, receiptSheet(args), `${month}월 법인카드`);
   XLSX.writeFile(
     wb,
     `${year}년_${month}월_신용카드매출전표_${author}.xlsx`,
@@ -295,7 +301,7 @@ export const downloadReceiptExcel = ({ year, month, author, receipts }) => {
 };
 
 // 법인카드 인쇄
-export const printReceipt = ({ year, month, author, receipts }) => {
+const receiptPrintParts = ({ year, month, author, receipts }) => {
   const fmt = (n) => Number(n || 0).toLocaleString();
   // 카드번호는 다 같은 카드라 표 위에 한 번만 (여러 개면 쉼표로)
   const cards = [...new Set(receipts.map((r) => (r.content || "").trim()).filter(Boolean))];
@@ -332,8 +338,7 @@ export const printReceipt = ({ year, month, author, receipts }) => {
     </tr>`;
     })
     .join("");
-  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8">
-      <style>
+  return { style: `
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: '맑은 고딕', sans-serif; padding: 8mm; }
         h2 { text-align: center; font-size: 18pt; font-weight: bold; margin-bottom: 6px; letter-spacing: 1px; }
@@ -354,7 +359,7 @@ export const printReceipt = ({ year, month, author, receipts }) => {
           @page { size: A4 landscape; margin: 8mm; }
           body { padding: 0; }
         }
-      </style></head><body>
+      `, body: `
       <h2>신용카드 매출전표 등 수취금액 합계표</h2>
       <div class="info">
         <span>20&nbsp;&nbsp;&nbsp;년&nbsp;&nbsp;&nbsp;${month}&nbsp;&nbsp;&nbsp;월</span>
@@ -372,10 +377,66 @@ export const printReceipt = ({ year, month, author, receipts }) => {
           <th>상호</th>
         </tr></thead>
         <tbody>${rows}${emptyRows}${total}</tbody>
-      </table>
+      </table>` };
+};
+
+// 인쇄 창 열기 (본문 여러 개면 사람마다 새 쪽)
+const openPrint = (style, bodies, win = null) => {
+  const body = bodies.join(`
+      <div style="page-break-after: always"></div>`);
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8">
+      <style>${style}</style></head><body>${body}
       <script>window.onload=()=>{window.print();window.close();}</script>
       </body></html>`;
-  const w = window.open("", "_blank");
+  // win: 미리 열어 둔 창 (불러오는 동안 팝업 차단 안 걸리게)
+  const w = win || window.open("", "_blank");
+  if (win) w.document.open();
   w.document.write(html);
   w.document.close();
+};
+
+// 운행일지 인쇄 (월 전체)
+export const printDriving = (args) => {
+  const { style, body } = drivingPrintParts(args);
+  openPrint(style, [body]);
+};
+
+// 법인카드 인쇄
+export const printReceipt = (args) => {
+  const { style, body } = receiptPrintParts(args);
+  openPrint(style, [body]);
+};
+
+// ── 📈 영업 정산 통계: 여러 사람 한꺼번에 ──
+//   kind   : "driving" (운행일지) / "receipt" (카드 사용)
+//   people : [{ name, author, driving, startMeter }] 또는 [{ name, author, receipts }]
+//   엑셀 = 파일 하나에 사람마다 시트 하나 / 인쇄 = 창 하나에 사람마다 한 쪽
+
+// 엑셀 시트 이름: 31자까지, 쓸 수 없는 글자 빼고, 겹치면 (2)
+const sheetName = (name, used) => {
+  const base = String(name || "이름 없음").replace(/[\\/?*[\]:]/g, " ").slice(0, 28);
+  let n = base;
+  for (let i = 2; used.has(n); i++) n = `${base}(${i})`;
+  used.add(n);
+  return n;
+};
+
+export const downloadBulkExcel = ({ kind, year, month, people }) => {
+  const wb = XLSX.utils.book_new();
+  const used = new Set();
+  people.forEach((p) => {
+    const args = { year, month, ...p };
+    const ws = kind === "driving" ? drivingSheet(args) : receiptSheet(args);
+    XLSX.utils.book_append_sheet(wb, ws, sheetName(p.name, used));
+  });
+  const what = kind === "driving" ? "운행일지" : "신용카드매출전표";
+  XLSX.writeFile(wb, `${year}년_${month}월_${what}_${people.length}명.xlsx`);
+};
+
+export const printBulk = ({ kind, year, month, people }, win = null) => {
+  const parts = people.map((p) =>
+    (kind === "driving" ? drivingPrintParts : receiptPrintParts)({ year, month, ...p }),
+  );
+  if (parts.length === 0) return;
+  openPrint(parts[0].style, parts.map((x) => x.body), win);
 };

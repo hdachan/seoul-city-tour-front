@@ -767,6 +767,84 @@
   padding-left: 8px;
 }
 
+/* 📈 영업 정산 통계 – 한꺼번에 받기 */
+.sl-bulk-export {
+  background: #fff;
+  border: 1px solid #e8eaed;
+  border-radius: 10px;
+  margin-bottom: 16px;
+}
+.sl-bulk-export-head {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 14px;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  font-weight: 700;
+  color: #333;
+  cursor: pointer;
+}
+.sl-bulk-export-body {
+  border-top: 1px solid #eef0f3;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.sl-bulk-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sl-bulk-label {
+  min-width: 72px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #444;
+}
+.sl-bulk-chip {
+  padding: 6px 12px;
+  border: 1.5px solid #d6dbe3;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  color: #555;
+  cursor: pointer;
+}
+.sl-bulk-chip.is-on {
+  border-color: #1557b0;
+  background: #eef4fc;
+  color: #1557b0;
+}
+.sl-bulk-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #f5f7fa;
+  cursor: pointer;
+}
+.sl-bulk-step.is-total {
+  padding-bottom: 12px;
+  border-bottom: 1px dashed #e2e6ec;
+}
+.sl-bulk-sub {
+  margin: 0 0 -4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #1557b0;
+}
+.sl-bulk-help {
+  font-size: 12px;
+}
+
 /* 잠금 한꺼번에 (첫 화면 위 · 사람 카드) */
 .sl-bulk-lock {
   margin-left: auto;

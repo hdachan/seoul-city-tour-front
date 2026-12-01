@@ -11,6 +11,7 @@ export default function TotalStats({
   onYearChange,
   onMonthChange,
   onUserClick,
+  renderTop, // 맨 위에 그릴 것 ({ downloadExcel, printReport } 를 받음 – 📥 엑셀 · 인쇄 받기 칸)
 }) {
   const fmt = (n) => Number(n || 0).toLocaleString();
   const fmtWon = (n) => fmt(n) + "원";
@@ -202,7 +203,8 @@ export default function TotalStats({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-      {/* 필터 + 버튼 */}
+      {renderTop?.({ downloadExcel, printReport })}
+      {/* 필터 (전체 통계 엑셀 · 인쇄는 맨 위 받기 칸 안으로) */}
       <div
         style={{
           display: "flex",
@@ -250,22 +252,6 @@ export default function TotalStats({
         <span style={{ fontSize: "12px", color: "#888" }}>
           {isCurrentMonth ? `${todayDay}일 경과` : `총 ${daysInMonth}일`}
         </span>
-        <div style={{ marginLeft: "auto", display: "flex", gap: "8px" }}>
-          <button
-            onClick={downloadExcel}
-            className="sl-btn-outline"
-            style={{ fontSize: "12px", padding: "7px 12px" }}
-          >
-            📥 엑셀
-          </button>
-          <button
-            onClick={printReport}
-            className="sl-btn-outline"
-            style={{ fontSize: "12px", padding: "7px 12px" }}
-          >
-            🖨 인쇄
-          </button>
-        </div>
       </div>
 
       {/* ① 합산 카드 */}
