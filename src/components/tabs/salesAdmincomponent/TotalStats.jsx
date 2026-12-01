@@ -2,6 +2,9 @@ import * as XLSX from "xlsx";
 import { toDateStr } from "../../../utils/dateUtils";
 import "./sales.css";
 
+// 전체 통계 인쇄 – 비고 칸에 적을 내용 (성명 기준)
+const PRINT_NOTES = { 김성원: "경유", 김윤식: "bus" };
+
 export default function TotalStats({
   summary,
   year,
@@ -152,11 +155,13 @@ export default function TotalStats({
           u.companyFuelC || 0,
           u.personalFuelC || 0,
         )}
+        <td>${PRINT_NOTES[u.name] || ""}</td>
       </tr>`,
       )
       .join("");
     const totalRow = `<tr class="total">
         <td>총 계</td>${cells(workDist, personalDist, companyFuelL, companyFuelC, personalFuelC)}
+        <td></td>
       </tr>`;
 
     const html = `<!DOCTYPE html><html><head><meta charset="UTF-8">
@@ -191,6 +196,7 @@ export default function TotalStats({
         <th>평균거리(km/L)</th>
         <th>총 주유 금액</th>
         <th>개인 주유 금액</th>
+        <th>비고</th>
       </tr></thead>
       <tbody>${rows}${totalRow}</tbody>
     </table>
