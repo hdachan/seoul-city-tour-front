@@ -1,7 +1,7 @@
 // 🔎 가이드 상세 통계 (장부 대조용) 계산 모음 – 화면 없이 테스트 가능
 // 금액 기준은 📂 가이드 정산관리 상세 화면 합계 칸과 같음
-//  - 현금 / 카드: 투어 금액만 (서버가 준 cashIn / cardIn – 옵션 빼고, 그외-교차는 나눠서, 완불 · 그외는 0)
-//  - 옵션 현금 / 카드: 옵션 줄의 cashAmount / cardAmount (장부에도 따로 적음)
+//  - 현금 / 카드: 서버가 준 cashIn / cardIn (인삼 · 책 옵션만 빼고 JSA · 북한관 등 옵션은 포함, 그외-교차는 나눠서, 완불 · 그외는 0)
+//  - 인삼 · 책 현금 / 카드: 인삼 · 책 옵션 줄의 cashAmount / cardAmount (장부에도 따로 적음)
 //  - 지출: 현금 / 현금이 아닌 것(카드 · 법인카드)
 //  - 토탈 = 현금 − 현금 지출
 
@@ -10,8 +10,13 @@ export const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const num = (v) => Number(v || 0);
 const sum = (list, fn) => list.reduce((s, x) => s + fn(x), 0);
 
-export const optionCash = (i) => sum(i.options || [], (o) => num(o.cashAmount));
-export const optionCard = (i) => sum(i.options || [], (o) => num(o.cardAmount));
+// 합계에서 빼고 따로 보는 옵션 (서버 GuideIncomeMoney.SEPARATE_OPTIONS 와 같음)
+export const SEPARATE_OPTIONS = ["인삼", "책"];
+export const isSeparateOption = (name) => SEPARATE_OPTIONS.includes(String(name || "").trim());
+const separateOpts = (i) => (i.options || []).filter((o) => isSeparateOption(o.optionName));
+
+export const optionCash = (i) => sum(separateOpts(i), (o) => num(o.cashAmount));
+export const optionCard = (i) => sum(separateOpts(i), (o) => num(o.cardAmount));
 
 // 완불 금액 = 투어 금액만 (옵션은 옵션 칸에 따로라서 뺌)
 export const wanbulOf = (i) =>

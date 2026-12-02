@@ -23,6 +23,7 @@ import {
   wanbulOf,
 } from "./guideDetailStats";
 import "./GuideDetailStatsTab.css";
+import { payLabel } from "../../../utils/payLabel";
 
 const won = (n) => `${Number(n || 0).toLocaleString()}원`;
 const n0 = (n) => Number(n || 0).toLocaleString();
@@ -32,8 +33,8 @@ function SumChips({ t }) {
   const items = [
     ["현금", t.cash, "is-cash", true],
     ["카드", t.card, "is-card", true],
-    ["옵션 현금", t.optCash, "is-opt"],
-    ["옵션 카드", t.optCard, "is-opt"],
+    ["인삼 · 책 현금", t.optCash, "is-opt"],
+    ["인삼 · 책 카드", t.optCard, "is-opt"],
     ["완불", t.wanbul, "is-wanbul"],
     ["지출 (현금)", t.expCash, "is-exp", true],
     ["지출 (카드)", t.expCard, "is-exp"],
@@ -141,7 +142,7 @@ function IncomeList({ incomes }) {
               <span className="gds-meta">
                 {i.tourName} · {headcountText(i)}
               </span>
-              <span className={`gds-pay ${payClass(i.paymentType)}`}>{i.paymentType}</span>
+              <span className={`gds-pay ${payClass(i.paymentType)}`}>{payLabel(i.paymentType)}</span>
               <b className="gds-money">{moneyText(i)}</b>
             </div>
             {((i.options || []).length > 0 || i.note || i.memo) && (
@@ -248,7 +249,7 @@ function DayDetail({ day, date, guideName, view, onView }) {
   // 보기별 합계 한 줄
   const sumLine = {
     수입: `현금 ${n0(t.cash)} · 카드 ${n0(t.card)}${t.wanbul ? ` · 완불 ${n0(t.wanbul)}` : ""}`,
-    옵션: `옵션 현금 ${n0(t.optCash)} · 옵션 카드 ${n0(t.optCard)}`,
+    옵션: `인삼 · 책 현금 ${n0(t.optCash)} · 인삼 · 책 카드 ${n0(t.optCard)}`,
     지출: `지출 (현금) ${n0(t.expCash)} · 지출 (카드) ${n0(t.expCard)}`,
     일비: `일비 ${n0(t.dailyFee)}`,
   }[view];
@@ -395,7 +396,7 @@ export default function GuideDetailStatsTab() {
             {hits.incomes.map((i) => (
               <button key={`i${i.id}`} type="button" className="gds-hit" onClick={() => goHit(i)}>
                 <b>{dateLabel(i.date)}</b> · {nameOf(i.guideUsername)} · {i.representativeName || "-"} · {i.tourName} ·{" "}
-                {i.paymentType}
+                {payLabel(i.paymentType)}
               </button>
             ))}
             {hits.expenses.map((e) => (
@@ -436,13 +437,13 @@ export default function GuideDetailStatsTab() {
                     </div>
                     {r.t.optCash > 0 && (
                       <div className="gds-gline">
-                        <span>옵션 현금</span>
+                        <span>인삼 · 책 현금</span>
                         <b className="is-opt">{won(r.t.optCash)}</b>
                       </div>
                     )}
                     {r.t.optCard > 0 && (
                       <div className="gds-gline">
-                        <span>옵션 카드</span>
+                        <span>인삼 · 책 카드</span>
                         <b className="is-opt">{won(r.t.optCard)}</b>
                       </div>
                     )}
@@ -521,13 +522,13 @@ export default function GuideDetailStatsTab() {
                               </div>
                               {t.optCash > 0 && (
                                 <div>
-                                  <span>옵션현금</span>
+                                  <span>인삼·책 현금</span>
                                   <b className="is-opt">{n0(t.optCash)}</b>
                                 </div>
                               )}
                               {t.optCard > 0 && (
                                 <div>
-                                  <span>옵션카드</span>
+                                  <span>인삼·책 카드</span>
                                   <b className="is-opt">{n0(t.optCard)}</b>
                                 </div>
                               )}

@@ -16,8 +16,8 @@ import SalesAdminContent from "./tabs/salesAdmincomponent/SalesAdminContent";
 import SalesAdminStatsTab from "./tabs/salesAdmincomponent/SalesAdminStatsTab";
 import SalesContent from "./tabs/salesAdmincomponent/SalesContent";
 import SalesHolidayTab from "./tabs/salesAdmincomponent/SalesHolidayTab";
-import GuideFormContent from "./tabs/GuideFormContent";
 import GuideStatsContent from "./tabs/GuideStatsContent";
+import GuideFormTabs from "./tabs/GuideFormTabs";
 import DevContent from "./tabs/DevContent";
 import RequestsContent from "./tabs/requests/RequestsContent";
 import RequestNotice from "./tabs/requests/RequestNotice";
@@ -139,7 +139,11 @@ export default function AppLayout() {
     return () => clearInterval(timer);
   }, []);
 
-  const visibleTabs = ALL_TABS.filter((t) => allowedTabIds.includes(t.id));
+  // 📊 내 통계는 📝 가이드 정산 안의 하위 탭으로 (가이드 정산 권한이 없을 때만 따로 메뉴)
+  const hasGuideForm = allowedTabIds.includes("guide-form");
+  const visibleTabs = ALL_TABS.filter(
+    (t) => allowedTabIds.includes(t.id) && !(t.id === "guide-stats" && hasGuideForm),
+  );
   const currentItem = ALL_TABS.find((n) => n.id === active);
   const roleLabel = ROLE_LABEL[role] || role?.replace("ROLE_", "") || "";
   const bottomTabs = visibleTabs.slice(0, 4);
@@ -172,7 +176,7 @@ export default function AppLayout() {
       case "sales-admin-stats":
         return <SalesAdminStatsTab />;
       case "guide-form":
-        return <GuideFormContent />;
+        return <GuideFormTabs showStats={allowedTabIds.includes("guide-stats")} />;
       case "guide-stats":
         return <GuideStatsContent />;
       case "sales":

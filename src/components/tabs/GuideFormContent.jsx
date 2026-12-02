@@ -43,6 +43,7 @@ import {
   expenseCountLabel,
 } from "../../utils/expenseUnit";
 import IncomeSortToggle, { DEFAULT_INCOME_SORT, sortIncomes } from "./IncomeSortToggle";
+import { payLabel, PAY_BUTTONS, payButtonValue, payFromButton } from "../../utils/payLabel";
 
 const TAX_RATE = 0.033;
 const today = () => toDateStr(new Date());
@@ -226,9 +227,7 @@ export default function GuideFormContent() {
       return;
     }
     if (incomeForm.paymentType === "그외") {
-      setIncomeError(
-        "그외 결제수단을 선택해주세요. (그외-현금 / 그외-카드 / 그외-교차)",
-      );
+      setIncomeError("결제유형을 선택해주세요.");
       return;
     }
     if (
@@ -448,7 +447,7 @@ export default function GuideFormContent() {
     }
   };
 
-  // 투어 금액 중 현금으로 받은 돈 (옵션은 빼고, 옵션은 🎟️ 옵션별 통계에서 따로 봄). 서버가 cashIn 으로 계산해서 줌
+  // 현금으로 받은 돈 (인삼 · 책 옵션만 빼고, 그 돈은 🎟️ 옵션별 통계에서 따로 봄). 서버가 cashIn 으로 계산해서 줌
   const cashTotal = filteredRecords.reduce((s, r) => s + (r.cashIn || 0), 0);
   const expCashTotal = filteredExpenses
     .filter((e) => e.paymentType === "현금")
@@ -751,7 +750,7 @@ export default function GuideFormContent() {
                         className="pay-badge"
                         style={payBadge(r.paymentType)}
                       >
-                        {r.paymentType}
+                        {payLabel(r.paymentType)}
                       </span>
                     </div>
                     {r.note && (
@@ -898,7 +897,7 @@ export default function GuideFormContent() {
                             className="pay-badge"
                             style={payBadge(r.paymentType)}
                           >
-                            {r.paymentType}
+                            {payLabel(r.paymentType)}
                           </span>
                         </td>
                         <td className="td-right">
@@ -1306,48 +1305,18 @@ export default function GuideFormContent() {
               <div className="field">
                 <label>결제유형 *</label>
                 <SelectBtn
-                  options={["현금", "카드", "그외", "완불"]}
-                  value={
-                    ["그외-현금", "그외-카드", "그외-교차"].includes(
-                      incomeForm.paymentType,
-                    )
-                      ? "그외"
-                      : incomeForm.paymentType
-                  }
+                  options={PAY_BUTTONS}
+                  value={payButtonValue(incomeForm.paymentType)}
                   onChange={(v) =>
-                    setIncomeForm((f) => ({ ...f, paymentType: v }))
+                    setIncomeForm((f) =>
+                      payFromButton(v) === f.paymentType
+                        ? f
+                        : { ...f, paymentType: payFromButton(v), cashAmount: "", cardAmount: "" },
+                    )
                   }
                 />
               </div>
-              {(incomeForm.paymentType === "그외" ||
-                incomeForm.paymentType === "그외-현금" ||
-                incomeForm.paymentType === "그외-카드" ||
-                incomeForm.paymentType === "그외-교차") && (
-                <div className="field">
-                  <label>그외 결제수단</label>
-                  <SelectBtn
-                    options={["그외-현금", "그외-카드", "그외-교차"]}
-                    value={incomeForm.paymentType}
-                    onChange={(v) =>
-                      setIncomeForm((f) => ({
-                        ...f,
-                        paymentType: v,
-                        cashAmount: "",
-                        cardAmount: "",
-                      }))
-                    }
-                    badgeFn={(opt) => ({
-                      background:
-                        opt === incomeForm.paymentType ? "#e8f0fe" : "#fff",
-                      color:
-                        opt === incomeForm.paymentType ? "#1557b0" : "#555",
-                      borderColor:
-                        opt === incomeForm.paymentType ? "#1557b0" : "#e0e0e0",
-                    })}
-                  />
-                </div>
-              )}
-              {/* 그외-교차 현금/카드 금액 + 인원 입력 */}
+              {/* 교차 (DB 값 그외-교차): 현금 총액 / 카드 총액 + 인원 입력 */}
               {incomeForm.paymentType === "그외-교차" && (
                 <div
                   style={{

@@ -19,18 +19,19 @@ const data = {
     { username: "park", name: "박가이드" }, // 이 달 기록 없음
   ],
   incomes: [
-    // 현금 100,000 = 투어 80,000 + 북한관 옵션 20,000(현금)
+    // 현금 100,000 = 투어 80,000 + 인삼 옵션 20,000(현금)
+    // (합계에서 빼고 따로 보는 옵션은 인삼 · 책만 – 다른 옵션은 서버 cashIn / cardIn 에 들어 있음)
     { id: 1, guideUsername: "kim", date: "2026-11-07", tourName: "DMZ하프", representativeName: "Smith",
       paymentType: "현금", totalAmount: 100000, cashIn: 80000, cardIn: 0, headcount: 3, adult: 2, child: 1, infant: 0,
-      memo: "", note: "", options: [{ optionName: "북한관", amount: 20000, paymentType: "현금", cashAmount: 20000, cardAmount: 0 }] },
+      memo: "", note: "", options: [{ optionName: "인삼", amount: 20000, paymentType: "현금", cashAmount: 20000, cardAmount: 0 }] },
     // 그외-교차: 현금 30,000 / 카드 20,000, 옵션 교차 (현금 5,000 / 카드 5,000)
     { id: 2, guideUsername: "lee", date: "2026-11-07", tourName: "모닝투어", representativeName: "anna",
       paymentType: "그외-교차", totalAmount: 60000, cashIn: 30000, cardIn: 20000, headcount: 2, adult: 2,
-      memo: "늦게 옴", note: "", options: [{ optionName: "기타 점심", amount: 10000, paymentType: "교차", cashAmount: 5000, cardAmount: 5000 }] },
-    // 완불 90,000 + 현장에서 낸 옵션 JSA 15,000(카드) → 완불 칸은 90,000 (옵션은 옵션 칸)
+      memo: "늦게 옴", note: "", options: [{ optionName: "책", amount: 10000, paymentType: "교차", cashAmount: 5000, cardAmount: 5000 }] },
+    // 완불 90,000 + 현장에서 낸 옵션 인삼 15,000(카드) → 완불 칸은 90,000 (옵션은 옵션 칸)
     { id: 3, guideUsername: "kim", date: "2026-11-08", tourName: "DMZ하프", representativeName: "Brown",
       paymentType: "완불", totalAmount: 105000, cashIn: 0, cardIn: 0, headcount: 1, adult: 1, memo: "", note: "",
-      options: [{ optionName: "JSA", amount: 15000, paymentType: "카드", cashAmount: 0, cardAmount: 15000 }] },
+      options: [{ optionName: "인삼", amount: 15000, paymentType: "카드", cashAmount: 0, cardAmount: 15000 }] },
   ],
   expenses: [
     { id: 11, guideUsername: "kim", date: "2026-11-07", tourName: "DMZ하프", expenseType: "북한책", paymentType: "현금", amount: 10000, headcount: 2, totalAmount: 20000, memo: "" },
@@ -49,7 +50,7 @@ test("합계: 정산관리 합계 칸과 같은 기준", () => {
     cash: 110000, // 80,000 + 교차 현금 30,000 (옵션 · 완불 빠짐)
     card: 20000,
     optCash: 25000,
-    optCard: 20000, // 교차 5,000 + 완불 건 JSA 15,000
+    optCard: 20000, // 교차 5,000 + 완불 건 인삼 15,000
     wanbul: 90000, // 완불 건 옵션은 빠짐
     expCash: 20000,
     expCard: 10000, // 법인카드도 카드 지출
@@ -89,7 +90,7 @@ test("③ 하루치", () => {
 test("검색: 대표자 (대소문자 무시) · 비고 · 옵션 이름 · 지출 항목", () => {
   expect(search(data, "SMITH").incomes.map((i) => i.id)).toEqual([1]);
   expect(search(data, "늦게").incomes.map((i) => i.id)).toEqual([2]);
-  expect(search(data, "북한관").incomes.map((i) => i.id)).toEqual([1]);
+  expect(search(data, "인삼").incomes.map((i) => i.id)).toEqual([1, 3]);
   expect(search(data, "북한책").expenses.map((e) => e.id)).toEqual([11]);
   expect(search(data, "  ")).toEqual({ incomes: [], expenses: [] });
 });

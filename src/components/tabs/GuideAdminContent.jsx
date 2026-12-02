@@ -44,6 +44,8 @@ import {
   expenseCountLabel,
 } from "../../utils/expenseUnit";
 import IncomeSortToggle, { DEFAULT_INCOME_SORT, sortIncomes } from "./IncomeSortToggle";
+import { isSeparateOption } from "./GuidadminecategoryTab/guideDetailStats";
+import { payLabel, PAY_BUTTONS, payButtonValue, payFromButton } from "../../utils/payLabel";
 
 
 const SelectBtn = ({ options, value, onChange, badgeFn }) => (
@@ -443,22 +445,26 @@ export default function GuideAdminContent() {
   const filteredExpenses = expenses.filter((e) => e.date === selectedDate);
   const filteredDailyFees = dailyFees.filter((d) => d.date === selectedDate);
 
-  // 투어 금액 중 현금으로 받은 돈 (옵션은 빼고, 옵션은 🎟️ 옵션별 통계에서 따로 봄). 서버가 cashIn 으로 계산해서 줌
+  // 현금으로 받은 돈 (인삼 · 책 옵션만 빼고, 그 돈은 아래 인삼 · 책 칸 · 🎟️ 옵션별 통계에서 따로 봄). 서버가 cashIn 으로 계산해서 줌
   const cashTotal = filteredIncomes.reduce((s, r) => s + (r.cashIn || 0), 0);
   const expCashTotal = filteredExpenses
     .filter((e) => e.paymentType === "현금")
     .reduce((s, e) => s + (e.totalAmount || 0), 0);
   const netTotal = cashTotal - expCashTotal;
-  // 카드 수입합계: 투어 금액 중 카드로 받은 돈 (옵션 빼고, 그외-교차는 카드 금액만)
+  // 카드 수입합계: 카드로 받은 돈 (인삼 · 책 옵션만 빼고, 그외-교차는 카드 금액만)
   const cardTotal = filteredIncomes.reduce((s, r) => s + (r.cardIn || 0), 0);
   // 지출합계 (카드): 현금이 아닌 지출 (카드 · 법인카드)
   const expCardTotal = filteredExpenses
     .filter((e) => e.paymentType !== "현금")
     .reduce((s, e) => s + (e.totalAmount || 0), 0);
-  // 옵션 현금 / 카드 합계 (교차는 현금 · 카드 금액으로 나눠서)
+  // 인삼 · 책 옵션 현금 / 카드 합계 (교차는 현금 · 카드 금액으로 나눠서) – 위 수입합계에는 안 들어감
   const optionPart = (key) =>
     filteredIncomes.reduce(
-      (s, r) => s + (r.options || []).reduce((t, o) => t + Number(o[key] || 0), 0),
+      (s, r) =>
+        s +
+        (r.options || [])
+          .filter((o) => isSeparateOption(o.optionName))
+          .reduce((t, o) => t + Number(o[key] || 0), 0),
       0,
     );
   const optionCashTotal = optionPart("cashAmount");
@@ -942,13 +948,13 @@ export default function GuideAdminContent() {
               </div>
             </div>
             <div style={cardStyle("#fef3c7")}>
-              <div style={labelStyle}>옵션 현금 합계</div>
+              <div style={labelStyle}>인삼 · 책 현금 합계</div>
               <div style={{ ...valueStyle, color: "#92400e" }}>
                 {fmt(optionCashTotal)}
               </div>
             </div>
             <div style={cardStyle("#fef3c7")}>
-              <div style={labelStyle}>옵션 카드 합계</div>
+              <div style={labelStyle}>인삼 · 책 카드 합계</div>
               <div style={{ ...valueStyle, color: "#92400e" }}>
                 {fmt(optionCardTotal)}
               </div>
@@ -1052,7 +1058,7 @@ export default function GuideAdminContent() {
                             className="pay-badge"
                             style={payBadge(i.paymentType)}
                           >
-                            {i.paymentType}
+                            {payLabel(i.paymentType)}
                           </span>
                         </td>
                         <td className="td-right">
@@ -1340,38 +1346,17 @@ export default function GuideAdminContent() {
                   <div className="field">
                     <label>결제유형</label>
                     <SelectBtn
-                      options={["현금", "카드", "그외", "완불"]}
-                      value={
-                        ["그외-현금", "그외-카드", "그외-교차"].includes(
-                          incomeForm.paymentType,
-                        )
-                          ? "그외"
-                          : incomeForm.paymentType || "현금"
-                      }
+                      options={PAY_BUTTONS}
+                      value={payButtonValue(incomeForm.paymentType || "현금")}
                       onChange={(v) =>
-                        setIncomeForm((f) => ({ ...f, paymentType: v }))
+                        setIncomeForm((f) =>
+                          payFromButton(v) === f.paymentType
+                            ? f
+                            : { ...f, paymentType: payFromButton(v), cashAmount: "", cardAmount: "" },
+                        )
                       }
                     />
                   </div>
-                  {["그외", "그외-현금", "그외-카드", "그외-교차"].includes(
-                    incomeForm.paymentType,
-                  ) && (
-                    <div className="field">
-                      <label>그외 결제수단</label>
-                      <SelectBtn
-                        options={["그외-현금", "그외-카드", "그외-교차"]}
-                        value={incomeForm.paymentType}
-                        onChange={(v) =>
-                          setIncomeForm((f) => ({
-                            ...f,
-                            paymentType: v,
-                            cashAmount: "",
-                            cardAmount: "",
-                          }))
-                        }
-                      />
-                    </div>
-                  )}
                   {incomeForm.paymentType === "그외-교차" && (
                     <div
                       style={{
