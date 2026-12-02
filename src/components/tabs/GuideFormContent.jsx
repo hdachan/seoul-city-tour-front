@@ -200,7 +200,16 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
   // ── 수입 모달 열기 ──
   const openIncomeAdd = () => {
     setShowExtraPersons(false); // 아이 · 유아 칸은 버튼을 눌러야 나옴
-    setIncomeForm({ ...emptyIncome, date: selectedDate });
+    // 투어이름: 그날 마지막으로 넣은 수입의 투어를 미리 골라둠 (그날 기록이 없으면 직접 고름)
+    const lastToday = records
+      .filter((r) => r.date === selectedDate)
+      .reduce((a, b) => (!a || b.id > a.id ? b : a), null);
+    const tour = lastToday && tourNames.find((t) => t.name === lastToday.tourName);
+    setIncomeForm({ ...emptyIncome, date: selectedDate, tourName: tour ? tour.name : "" });
+    if (tour)
+      fetchExpenseCategories(tour.id)
+        .then((r) => setExpenseCategories(r.data))
+        .catch(() => {});
     setIncomeModal({ mode: "add" });
   };
   const openIncomeEdit = (row) => {
@@ -352,20 +361,19 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
     setError("");
     setSuccess("");
     if (checkLocked()) return;
-    if (!expenseForm.amount || !expenseForm.headcount) {
-      setError(
-        isBookExpense(expenseForm.expenseType)
-          ? "금액과 권수를 입력해주세요."
-          : "금액과 인원을 입력해주세요.",
-      );
+    // 북한책은 권수만 적음 (금액 칸 없음 → 0원으로 저장)
+    const isBook = isBookExpense(expenseForm.expenseType);
+    if (isBook ? !expenseForm.headcount : !expenseForm.amount || !expenseForm.headcount) {
+      setError(isBook ? "권수를 입력해주세요." : "금액과 인원을 입력해주세요.");
       return;
     }
+    const payload = isBook ? { ...expenseForm, amount: 0 } : { ...expenseForm };
     try {
       if (expenseModal.mode === "add") {
-        await addGuideExpense({ ...expenseForm });
+        await addGuideExpense(payload);
         setSuccess("지출이 추가되었습니다.");
       } else {
-        await updateGuideExpense(expenseModal.data.id, { ...expenseForm });
+        await updateGuideExpense(expenseModal.data.id, payload);
         setSuccess("지출이 수정되었습니다.");
       }
       setExpenseModal({ mode: null });
@@ -1065,8 +1073,13 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
                       </div>
                     </div>
                     <div style={{ fontSize: "12px", color: "#888" }}>
-                      {fmt(e.amount)}
-                      {e.headcount ? " × " + e.headcount + expenseUnit(e.expenseType) : ""}
+                      {/* 북한책(금액 0)은 권수만 */}
+                      {isBookExpense(e.expenseType) && !e.amount
+                        ? `${e.headcount || 0}${expenseUnit(e.expenseType)}`
+                        : <>
+                            {fmt(e.amount)}
+                            {e.headcount ? " × " + e.headcount + expenseUnit(e.expenseType) : ""}
+                          </>}
                       {e.memo && (
                         <span style={{ marginLeft: "8px" }}>
                           · 비고: {e.memo}
@@ -1170,7 +1183,7 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
                             {e.paymentType}
                           </span>
                         </td>
-                        <td className="td-right">{fmt(e.amount)}</td>
+                        <td className="td-right">{isBookExpense(e.expenseType) && !e.amount ? "-" : fmt(e.amount)}</td>
                         <td className="td-center">
                           {e.headcount ? `${e.headcount}${expenseUnit(e.expenseType)}` : "-"}
                         </td>
@@ -1854,10 +1867,12 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "1fr 1fr",
+                  gridTemplateColumns: isBookExpense(expenseForm.expenseType) ? "1fr" : "1fr 1fr",
                   gap: "10px",
                 }}
               >
+                {/* 북한책은 금액 칸 없이 권수만 */}
+                {!isBookExpense(expenseForm.expenseType) && (
                 <div className="field">
                   <label>{expenseAmountLabel(expenseForm.expenseType)} *</label>
                   <input
@@ -1870,6 +1885,7 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
                     }
                   />
                 </div>
+                )}
                 <div className="field">
                   <label>{expenseCountLabel(expenseForm.expenseType)} *</label>
                   <input
@@ -1886,7 +1902,7 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
                   />
                 </div>
               </div>
-              {expenseForm.amount && expenseForm.headcount && (
+              {!isBookExpense(expenseForm.expenseType) && expenseForm.amount && expenseForm.headcount && (
                 <div className="total-preview">
                   합계: <strong>{fmt(previewExpenseTotal())}</strong>
                 </div>

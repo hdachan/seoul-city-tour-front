@@ -41,6 +41,7 @@ import { wholeNumberProps } from "../../utils/wholeNumberInput";
 import {
   expenseUnit,
   expenseAmountLabel,
+  isBookExpense,
   expenseCountLabel,
 } from "../../utils/expenseUnit";
 import IncomeSortToggle, { DEFAULT_INCOME_SORT, sortIncomes } from "./IncomeSortToggle";
@@ -371,15 +372,19 @@ export default function GuideAdminContent() {
   const handleSubmitExpense = async (e) => {
     e.preventDefault();
     setError("");
+    // 북한책은 권수만 적음 (금액 칸 없음 → 0원으로 저장)
+    const payload = isBookExpense(expenseForm.expenseType)
+      ? { ...expenseForm, amount: 0 }
+      : expenseForm;
     try {
       if (expenseModal.mode === "add") {
         await addAdminExpense({
-          ...expenseForm,
+          ...payload,
           guideUsername: selectedGuide.username,
         });
         setSuccess("추가되었습니다.");
       } else {
-        await updateAdminExpense(expenseModal.data.id, expenseForm);
+        await updateAdminExpense(expenseModal.data.id, payload);
         setSuccess("수정되었습니다.");
       }
       setExpenseModal({ mode: null });
@@ -1246,7 +1251,7 @@ export default function GuideAdminContent() {
                             {e.paymentType}
                           </span>
                         </td>
-                        <td className="td-right">{fmt(e.amount)}</td>
+                        <td className="td-right">{isBookExpense(e.expenseType) && !e.amount ? "-" : fmt(e.amount)}</td>
                         <td className="td-center">
                           {e.headcount ? `${e.headcount}${expenseUnit(e.expenseType)}` : "-"}
                         </td>
@@ -1952,10 +1957,12 @@ export default function GuideAdminContent() {
                   <div
                     style={{
                       display: "grid",
-                      gridTemplateColumns: "1fr 1fr",
+                      gridTemplateColumns: isBookExpense(expenseForm.expenseType) ? "1fr" : "1fr 1fr",
                       gap: "10px",
                     }}
                   >
+                    {/* 북한책은 금액 칸 없이 권수만 */}
+                    {!isBookExpense(expenseForm.expenseType) && (
                     <div className="field">
                       <label>{expenseAmountLabel(expenseForm.expenseType)}</label>
                       <input
@@ -1970,6 +1977,7 @@ export default function GuideAdminContent() {
                         }
                       />
                     </div>
+                    )}
                     <div className="field">
                       <label>{expenseCountLabel(expenseForm.expenseType)}</label>
                       <input
