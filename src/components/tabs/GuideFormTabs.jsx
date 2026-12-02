@@ -3,10 +3,11 @@ import GuideFormContent from "./GuideFormContent";
 import GuideStatsContent from "./GuideStatsContent";
 import "./GuideFormContent.css";
 
-// 📝 가이드 정산 메뉴: [📝 정산 입력] [📊 내 통계] (내 통계 권한이 있을 때만 두 번째 탭)
-export default function GuideFormTabs({ showStats = true }) {
+// 📝 가이드 정산 메뉴: [📝 정산 입력] [📊 내 통계] (내 통계는 항상 붙어 있음)
+//   api / viewAs / initialDate : 👤 가이드 정산관리에서 그 가이드 화면 그대로 볼 때 (없으면 본인)
+export default function GuideFormTabs({ api, viewAs, initialDate }) {
   const [tab, setTab] = useState("form");
-  if (!showStats) return <GuideFormContent />;
+  const form = <GuideFormContent api={api} viewAs={viewAs} initialDate={initialDate} />;
   return (
     <div className="gf-tabs-wrap">
       <div className="gf-subtabs" role="tablist">
@@ -26,7 +27,7 @@ export default function GuideFormTabs({ showStats = true }) {
           </button>
         ))}
       </div>
-      {tab === "form" ? <GuideFormContent /> : <GuideStatsContent />}
+      {tab === "form" ? form : <GuideStatsContent api={api} viewAs={viewAs} />}
     </div>
   );
 }

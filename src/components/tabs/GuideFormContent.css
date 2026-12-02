@@ -415,10 +415,7 @@
   display: flex;
   gap: 6px;
   margin-bottom: 14px;
-  background: #f1f3f6;
-  padding: 4px;
-  border-radius: 10px;
-  max-width: 360px;
+  max-width: 360px; /* 바깥 회색 틀 없이 – 흰 버튼 왼쪽이 아래 이름 · 날짜 칸과 같은 줄 */
 }
 .gf-subtab {
   flex: 1;
@@ -435,4 +432,138 @@
   background: #fff;
   color: #1557b0;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+/* 📂 가이드 정산관리 – 🛠 관리자 화면 / 👤 가이드 화면 */
+.ga-viewmode {
+  display: inline-flex;
+  border: 1px solid #d8dce3;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.ga-viewmode button {
+  border: none;
+  background: #fff;
+  padding: 7px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #4b5563;
+  cursor: pointer;
+  font-family: inherit;
+}
+.ga-viewmode button + button {
+  border-left: 1px solid #d8dce3;
+}
+.ga-viewmode button.active {
+  background: #1557b0;
+  color: #fff;
+}
+
+/* 📝 가이드 정산 – 연 / 월 / 일 드롭다운 */
+.gf-date-select {
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  padding: 5px 6px;
+  font-size: 13px;
+  background: #fff;
+  font-family: inherit;
+}
+.gf-date-select {
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.gf-date-select.is-month {
+  min-width: 96px;
+}
+/* 날짜 + 추가 버튼 한 줄 (영업 정산 툴바처럼) */
+.gf-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 1rem;
+  max-width: 520px; /* 넓은 화면에서 날짜 칸이 끝까지 길게 늘어나지 않게 */
+}
+.gf-toolbar .gf-date-select.is-day {
+  flex: 1;
+  min-width: 0;
+}
+.gf-toolbar .btn-primary {
+  white-space: nowrap;
+}
+.gf-readonly-note {
+  font-size: 13px;
+  font-weight: 600;
+  color: #888;
+  white-space: nowrap;
+}
+
+
+/* 📝 가이드 정산 – 수입 / 지출 / 일비 탭도 회색 틀 없이 (왼쪽 줄 맞춤) */
+.gf-wrapper .gf-tab-bar {
+  background: none;
+  padding: 0;
+  gap: 6px;
+}
+
+/* 폰: 팝업을 화면 전체로 (폰 크기와 상관없이 꽉 차게) */
+@media (max-width: 768px) {
+  .modal-bg {
+    align-items: stretch;
+  }
+  .modal-bg .modal {
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    max-height: none;
+    border-radius: 0;
+    box-shadow: none;
+    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* ───── 📝 수입 추가 / 수정 팝업 – 읽기 · 누르기 편하게 ───── */
+.gf-income-modal .modal-title {
+  font-size: 19px;
+}
+.gf-income-modal .modal-form {
+  gap: 16px;
+}
+.gf-income-modal .field label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1f2937;
+}
+/* 글씨 16px – 폰에서 눌렀을 때 화면이 확대되지 않음 */
+.gf-income-modal .field input,
+.gf-income-modal .field select {
+  font-size: 16px;
+  padding: 12px 12px;
+  border: 1.5px solid #b8bfca;
+}
+.gf-income-modal .field input:focus,
+.gf-income-modal .field select:focus {
+  border-color: #1557b0;
+}
+.gf-income-modal .field input::placeholder {
+  color: #9ca3af;
+}
+/* 결제유형 등 고르는 버튼 – 손가락으로 누르기 쉽게 */
+.gf-income-modal .field button[type="button"] {
+  min-height: 44px;
+  font-size: 15px;
+}
+/* 취소 / 추가 버튼은 아래에 늘 보이게 */
+.gf-income-modal .modal-btns {
+  position: sticky;
+  bottom: -1.5rem;
+  background: #fff;
+  padding: 12px 0 1.5rem;
+  margin-bottom: -1.5rem;
+  border-top: 1.5px solid #c3c9d2;
+  z-index: 2;
+}
+.gf-income-modal .modal-btns button {
+  min-height: 48px;
+  font-size: 16px;
 }

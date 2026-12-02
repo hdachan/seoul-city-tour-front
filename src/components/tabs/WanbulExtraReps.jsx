@@ -100,10 +100,11 @@ export default function WanbulExtraReps({ form, setForm, isPrivate, tourOptions 
         <div
           key={idx}
           style={{
-            border: "1px solid #e0e0e0",
-            borderRadius: "8px",
-            padding: "10px 12px",
-            marginBottom: "8px",
+            border: "1.5px solid #b8bfca",
+            borderRadius: "10px",
+            padding: "12px",
+            marginBottom: "10px",
+            background: "#fafbfc",
           }}
         >
           <div
@@ -185,7 +186,7 @@ export default function WanbulExtraReps({ form, setForm, isPrivate, tourOptions 
           fontSize: "12px",
           color: "#1557b0",
           background: "none",
-          border: "1px dashed #1557b0",
+          border: "1.5px dashed #1557b0",
           borderRadius: "8px",
           cursor: "pointer",
         }}

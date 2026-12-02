@@ -12,25 +12,7 @@ import WanbulExtraReps, {
   hasExtraReps,
   wanbulPayload,
 } from "./WanbulExtraReps";
-import {
-  fetchTourNames,
-  fetchExpenseCategories,
-  fetchGuideLockStatus,
-  fetchGuideRecords,
-  addGuideRecord,
-  fetchGuideTourOptions,
-  addGuideWanbulRecords,
-  updateGuideRecord,
-  deleteGuideRecord,
-  fetchGuideExpense,
-  addGuideExpense,
-  updateGuideExpense,
-  deleteGuideExpense,
-  fetchGuideDailyFee,
-  addGuideDailyFee,
-  updateGuideDailyFee,
-  deleteGuideDailyFee,
-} from "../../api/auth";
+import * as guideApi from "../../api/auth";
 import "./GuideFormContent.css";
 import { toDateStr } from "../../utils/dateUtils";
 import { useDateRollover } from "../../utils/useToday";
@@ -66,10 +48,10 @@ const SelectBtn = ({ options, value, onChange, badgeFn }) => (
           onClick={() => onChange(opt)}
           style={{
             flex: 1,
-            padding: "9px",
+            padding: "11px 6px",
             border: "1.5px solid",
             borderRadius: "8px",
-            fontSize: "13px",
+            fontSize: "15px",
             cursor: "pointer",
             fontWeight: value === opt ? 600 : 400,
             ...(value === opt
@@ -80,7 +62,7 @@ const SelectBtn = ({ options, value, onChange, badgeFn }) => (
                     color: "#1557b0",
                     borderColor: "#1557b0",
                   }
-              : { background: "#fff", color: "#555", borderColor: "#e0e0e0" }),
+              : { background: "#fff", color: "#374151", borderColor: "#b8bfca" }),
           }}
         >
           {label}
@@ -90,9 +72,32 @@ const SelectBtn = ({ options, value, onChange, badgeFn }) => (
   </div>
 );
 
-export default function GuideFormContent() {
-  const username = sessionStorage.getItem("username");
-  const [selectedDate, setSelectedDate] = useState(today());
+// api    : 서버 호출 묶음 (기본 = 본인, 👤 관리자 대신 보기면 X-View-As 붙은 것)
+// viewAs : 👤 관리자가 보는 가이드 { username, name } (없으면 본인)
+// initialDate : 처음 열 날짜 (대신 보기에서 관리자가 보던 날짜)
+export default function GuideFormContent({ api = guideApi, viewAs = null, initialDate = null }) {
+  const {
+    fetchTourNames,
+    fetchExpenseCategories,
+    fetchGuideLockStatus,
+    fetchGuideRecords,
+    addGuideRecord,
+    fetchGuideTourOptions,
+    addGuideWanbulRecords,
+    updateGuideRecord,
+    deleteGuideRecord,
+    fetchGuideExpense,
+    addGuideExpense,
+    updateGuideExpense,
+    deleteGuideExpense,
+    fetchGuideDailyFee,
+    addGuideDailyFee,
+    updateGuideDailyFee,
+    deleteGuideDailyFee,
+  } = api;
+  const username = viewAs ? viewAs.username : sessionStorage.getItem("username");
+  const displayName = viewAs ? viewAs.name || viewAs.username : sessionStorage.getItem("name") || username;
+  const [selectedDate, setSelectedDate] = useState(initialDate || today());
   // 자정이 지나면 화면 갱신 (수정 가능 7일 범위 재계산), 오늘을 보고 있었으면 새 오늘로 이동
   useDateRollover((prev, next) =>
     setSelectedDate((d) => (d === prev ? next : d)),
@@ -194,10 +199,13 @@ export default function GuideFormContent() {
 
   // ── 수입 모달 열기 ──
   const openIncomeAdd = () => {
+    setShowExtraPersons(false); // 아이 · 유아 칸은 버튼을 눌러야 나옴
     setIncomeForm({ ...emptyIncome, date: selectedDate });
     setIncomeModal({ mode: "add" });
   };
   const openIncomeEdit = (row) => {
+    // 아이 · 유아가 적혀 있으면 수정 창에서 바로 보이게
+    setShowExtraPersons(Number(row.child) > 0 || Number(row.infant) > 0);
     setIncomeForm({
       tourName: row.tourName,
       representativeName: row.representativeName,
@@ -439,13 +447,40 @@ export default function GuideFormContent() {
   const filteredDailyFees = dailyFees.filter((d) => d.date === selectedDate);
 
   // 날짜 이동
-  const moveDate = (dir) => {
-    const d = new Date(selectedDate);
-    d.setDate(d.getDate() + dir);
-    if (d.getFullYear() === new Date(selectedDate).getFullYear()) {
-      setSelectedDate(toDateStr(d));
+  // 연 · 월 · 일 드롭다운 (영업 정산처럼) – 기록 있는 날은 ●
+  const pad2 = (n) => String(n).padStart(2, "0");
+  const thisYear = new Date().getFullYear();
+  const ym = `${year}-${pad2(month)}`;
+  // 월 드롭다운: 최근 13달 (올해는 "12월", 작년은 "25년 12월") – 연도는 날짜에 들어 있어서 따로 안 고름
+  const monthOptions = (() => {
+    const now = new Date();
+    const list = [];
+    for (let i = 12; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      list.push(`${d.getFullYear()}-${pad2(d.getMonth() + 1)}`);
     }
+    if (!list.includes(ym)) list.push(ym);
+    return list.sort().reverse();
+  })();
+  const monthLabel = (v) => {
+    const [y, m] = v.split("-").map(Number);
+    return y === thisYear ? `${m}월` : `${String(y).slice(2)}년 ${m}월`;
   };
+  const dayCount = new Date(year, month, 0).getDate();
+  const dayOptions = Array.from(
+    { length: dayCount },
+    (_, i) => `${year}-${pad2(month)}-${pad2(i + 1)}`,
+  );
+  const enteredDays = new Set(
+    [...records, ...expenses, ...dailyFees].map((r) => r.date),
+  );
+  // 달을 바꾸면: 이번 달이면 오늘, 아니면 그 달 1일
+  const changeMonth = (v) => {
+    const t = today();
+    setSelectedDate(t.startsWith(v) ? t : `${v}-01`);
+  };
+  // 이 날 입력할 수 있나 (잠긴 달 · 앞으로 올 날은 조회만)
+  const canAdd = !isLocked && isNotFuture(selectedDate);
 
   // 현금으로 받은 돈 (인삼 · 책 옵션만 빼고, 그 돈은 🎟️ 옵션별 통계에서 따로 봄). 서버가 cashIn 으로 계산해서 줌
   const cashTotal = filteredRecords.reduce((s, r) => s + (r.cashIn || 0), 0);
@@ -507,7 +542,8 @@ export default function GuideFormContent() {
             className="gf-title"
             style={{ display: "flex", alignItems: "center", gap: "8px" }}
           >
-            📝 가이드 정산
+            {/* 메뉴 제목 · [📝 정산 입력] 탭과 겹치지 않게 이름만 */}
+            {displayName}
             <a
               href={GUIDE_MANUAL_URL}
               target="_blank"
@@ -544,77 +580,69 @@ export default function GuideFormContent() {
             </a>
           </h2>
           <p className="gf-subtitle">
-            {username} · {year}년 {month}월
+            {displayName !== username ? `${username} · ` : ""}
+            {year}년 {month}월
           </p>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              marginTop: "8px",
-            }}
-          >
-            <button
-              type="button"
-              onClick={() => moveDate(-1)}
-              style={{
-                background: "none",
-                border: "1px solid #e0e0e0",
-                borderRadius: "6px",
-                padding: "4px 10px",
-                cursor: "pointer",
-                fontSize: "14px",
-              }}
-            >
-              ‹
-            </button>
-            <input
-              type="date"
-              value={selectedDate}
-              onChange={(e) => {
-                if (!e.target.value) return;
-                const d = new Date(e.target.value);
-                if (isNaN(d.getTime())) return;
-                setSelectedDate(e.target.value);
-              }}
-              style={{
-                border: "1px solid #e0e0e0",
-                borderRadius: "6px",
-                padding: "4px 8px",
-                fontSize: "13px",
-              }}
-            />
-            <span style={{ fontSize: "13px", fontWeight: 600, color: "#555" }}>
-              {weekdayOf(selectedDate)}
-            </span>
-            <button
-              type="button"
-              onClick={() => moveDate(1)}
-              style={{
-                background: "none",
-                border: "1px solid #e0e0e0",
-                borderRadius: "6px",
-                padding: "4px 10px",
-                cursor: "pointer",
-                fontSize: "14px",
-              }}
-            >
-              ›
-            </button>
-          </div>
         </div>
-        {!isLocked && isNotFuture(selectedDate) && (
-          <div style={{ display: "flex", gap: "8px" }}>
-            <button className="btn-primary" onClick={openIncomeAdd}>
-              ＋ 수입 추가
-            </button>
-            <button className="btn-outline" onClick={openExpenseAdd}>
-              ＋ 지출 추가
-            </button>
-            <button className="btn-outline" onClick={openFeeAdd}>
-              ＋ 일비 추가
-            </button>
-          </div>
+        <select
+          className="gf-date-select is-month"
+          aria-label="월"
+          value={ym}
+          onChange={(e) => changeMonth(e.target.value)}
+        >
+          {monthOptions.map((v) => (
+            <option key={v} value={v}>
+              {monthLabel(v)}
+              {v === ym && isLocked ? " 🔒" : ""}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {/* 날짜 + 추가 버튼 (영업 정산처럼) – 기록 있는 날 ●, 잠긴 달 🔒, 앞으로 올 날은 회색 */}
+      <div className="gf-toolbar">
+        <select
+          className="gf-date-select is-day"
+          aria-label="날짜"
+          value={selectedDate}
+          onChange={(e) => setSelectedDate(e.target.value)}
+        >
+          {dayOptions.map((d) => (
+            <option
+              key={d}
+              value={d}
+              style={{ color: !isLocked && isNotFuture(d) ? "inherit" : "#999" }}
+            >
+              {month}월 {parseInt(d.slice(8), 10)}일 ({weekdayOf(d)})
+              {d === today() ? " 오늘" : ""}
+              {enteredDays.has(d) ? " ●" : ""}
+              {isLocked ? " 🔒" : ""}
+            </option>
+          ))}
+        </select>
+        {canAdd ? (
+          <>
+            {/* 지금 보고 있는 탭(수입 / 지출 / 일비) 것 하나만 */}
+            {activeTab === "records" && (
+              <button className="btn-primary" onClick={openIncomeAdd}>
+                ＋ 수입 추가
+              </button>
+            )}
+            {activeTab === "expense" && (
+              <button className="btn-primary" onClick={openExpenseAdd}>
+                ＋ 지출 추가
+              </button>
+            )}
+            {activeTab === "dailyfee" && (
+              <button className="btn-primary" onClick={openFeeAdd}>
+                ＋ 일비 추가
+              </button>
+            )}
+          </>
+        ) : (
+          <span className="gf-readonly-note">
+            {isLocked ? "🔒 잠긴 달 (조회만)" : "아직 입력할 수 없는 날 (조회만)"}
+          </span>
         )}
       </div>
 
@@ -1240,10 +1268,10 @@ export default function GuideFormContent() {
       {incomeModal.mode && (
         <div className="modal-bg">
           <div
-            className="modal"
+            className="modal gf-income-modal"
             onClick={(e) => e.stopPropagation()}
             style={{
-              width: "min(480px, calc(100vw - 32px))",
+              width: "min(480px, 100vw)",
               boxSizing: "border-box",
             }}
           >
@@ -1363,6 +1391,7 @@ export default function GuideFormContent() {
                       />
                     </div>
                   </div>
+                  {/* 교차: 어른만 먼저 보이고, 아이 · 유아는 다른 결제처럼 버튼을 눌러야 나옴 */}
                   <div className="field">
                     <label>{isPrivate ? "인원 (명)" : "어른 (명)"}</label>
                     <input
@@ -1376,32 +1405,51 @@ export default function GuideFormContent() {
                     />
                   </div>
                   {!isPrivate && (
-                  <>
-                  <div className="field">
-                    <label>아이 (명)</label>
-                    <input
-                      type="number"
-                      {...wholeNumberProps}
-                      placeholder="명"
-                      value={incomeForm.child || ""}
-                      onChange={(e) =>
-                        setIncomeForm((f) => ({ ...f, child: e.target.value }))
-                      }
-                    />
-                  </div>
-                  <div className="field">
-                    <label>유아 (명)</label>
-                    <input
-                      type="number"
-                      {...wholeNumberProps}
-                      placeholder="명"
-                      value={incomeForm.infant || ""}
-                      onChange={(e) =>
-                        setIncomeForm((f) => ({ ...f, infant: e.target.value }))
-                      }
-                    />
-                  </div>
-                  </>
+                    <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                      <button
+                        type="button"
+                        onClick={() => setShowExtraPersons((v) => !v)}
+                        style={{
+                          fontSize: "13px",
+                          color: "#1557b0",
+                          background: "none",
+                          border: "1px solid #1557b0",
+                          borderRadius: "6px",
+                          padding: "5px 12px",
+                          cursor: "pointer",
+                        }}
+                      >
+                        {showExtraPersons ? "▲ 아이/유아 숨기기" : "＋ 아이/유아 추가"}
+                      </button>
+                    </div>
+                  )}
+                  {showExtraPersons && !isPrivate && (
+                    <>
+                      <div className="field">
+                        <label>아이 (명)</label>
+                        <input
+                          type="number"
+                          {...wholeNumberProps}
+                          placeholder="명"
+                          value={incomeForm.child || ""}
+                          onChange={(e) =>
+                            setIncomeForm((f) => ({ ...f, child: e.target.value }))
+                          }
+                        />
+                      </div>
+                      <div className="field">
+                        <label>유아 (명)</label>
+                        <input
+                          type="number"
+                          {...wholeNumberProps}
+                          placeholder="명"
+                          value={incomeForm.infant || ""}
+                          onChange={(e) =>
+                            setIncomeForm((f) => ({ ...f, infant: e.target.value }))
+                          }
+                        />
+                      </div>
+                    </>
                   )}
                 </div>
               )}
@@ -1732,7 +1780,7 @@ export default function GuideFormContent() {
             className="modal"
             onClick={(e) => e.stopPropagation()}
             style={{
-              width: "min(480px, calc(100vw - 32px))",
+              width: "min(480px, 100vw)",
               boxSizing: "border-box",
             }}
           >
@@ -1879,7 +1927,7 @@ export default function GuideFormContent() {
             className="modal"
             onClick={(e) => e.stopPropagation()}
             style={{
-              width: "min(480px, calc(100vw - 32px))",
+              width: "min(480px, 100vw)",
               boxSizing: "border-box",
             }}
           >

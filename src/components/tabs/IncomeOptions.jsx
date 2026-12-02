@@ -73,7 +73,7 @@ const payBtn = (active) => ({
   borderRadius: "8px",
   cursor: "pointer",
   whiteSpace: "nowrap",
-  border: active ? "1.5px solid #1557b0" : "1px solid #d8dce3",
+  border: active ? "1.5px solid #1557b0" : "1.5px solid #b8bfca",
   background: active ? "#eff6ff" : "#fff",
   color: active ? "#1557b0" : "#555",
   fontWeight: active ? 600 : 400,
@@ -215,7 +215,7 @@ export default function IncomeOptions({ options = [], onChange, tourName, tourOp
             fontSize: "12px",
             color: "#1557b0",
             background: "none",
-            border: "1px dashed #1557b0",
+            border: "1.5px dashed #1557b0",
             borderRadius: "8px",
             cursor: "pointer",
           }}

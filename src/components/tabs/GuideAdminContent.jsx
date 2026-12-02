@@ -45,6 +45,8 @@ import {
 } from "../../utils/expenseUnit";
 import IncomeSortToggle, { DEFAULT_INCOME_SORT, sortIncomes } from "./IncomeSortToggle";
 import { isSeparateOption } from "./GuidadminecategoryTab/guideDetailStats";
+import GuideFormTabs from "./GuideFormTabs";
+import { guideViewAsApi } from "../../api/guideViewAs";
 import { payLabel, PAY_BUTTONS, payButtonValue, payFromButton } from "../../utils/payLabel";
 
 
@@ -97,6 +99,8 @@ export default function GuideAdminContent() {
 
   const [summary, setSummary] = useState([]); // 카드뷰용 요약
   const [selectedGuide, setSelectedGuide] = useState(null);
+  // 한 사람 상세: 🛠 관리자 화면 / 👤 그 가이드가 보는 📝 가이드 정산 화면 그대로 (문제 찾기 · 대신 입력)
+  const [viewMode, setViewMode] = useState("admin");
   const [selectedDate, setSelectedDate] = useState(
     toDateStr(new Date()),
   );
@@ -334,7 +338,8 @@ export default function GuideAdminContent() {
       child: row.child || "",
       childAmount: row.childAmount || "",
       infant: row.infant || "",
-      paymentType: row.paymentType,
+      // 예전에 관리자 화면에서 "카드"로 저장한 지출도 가이드 화면처럼 "법인카드"로 보이게
+      paymentType: row.paymentType === "카드" ? "법인카드" : row.paymentType,
     });
     setExpenseCategories([]); // 먼저 초기화
     if (row.tourName) {
@@ -505,7 +510,10 @@ export default function GuideAdminContent() {
     >
       {selectedGuide && (
         <button
-          onClick={() => setSelectedGuide(null)}
+          onClick={() => {
+            setSelectedGuide(null);
+            setViewMode("admin");
+          }}
           style={{
             padding: "7px 12px",
             border: "1.5px solid #e0e0e0",
@@ -545,7 +553,7 @@ export default function GuideAdminContent() {
           </select>
         </>
       )}
-      {selectedGuide && (
+      {selectedGuide && viewMode === "admin" && (
         <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
           <button
             type="button"
@@ -625,6 +633,28 @@ export default function GuideAdminContent() {
         </span>
       )}
       {selectedGuide && (
+        <div className="ga-viewmode" role="group" aria-label="보는 방식">
+          <button
+            type="button"
+            className={viewMode === "admin" ? "active" : ""}
+            onClick={() => {
+              // 👤 화면에서 고친 내용이 보이게 다시 불러옴
+              if (viewMode !== "admin") loadDetail();
+              setViewMode("admin");
+            }}
+          >
+            🛠 관리자 화면
+          </button>
+          <button
+            type="button"
+            className={viewMode === "user" ? "active" : ""}
+            onClick={() => setViewMode("user")}
+          >
+            👤 {selectedGuide.name} 화면
+          </button>
+        </div>
+      )}
+      {selectedGuide && viewMode === "admin" && (
         <button
           onClick={() => handleToggleLock(selectedGuide, isLocked)}
           style={{
@@ -805,6 +835,21 @@ export default function GuideAdminContent() {
             </div>
           </div>
         )}
+      </div>
+    );
+  }
+
+  // ── 상세 뷰: 👤 그 가이드 화면 그대로 ──
+  if (viewMode === "user") {
+    return (
+      <div>
+        {filterBarJsx}
+        <GuideFormTabs
+          key={selectedGuide.username}
+          api={guideViewAsApi(selectedGuide.username)}
+          viewAs={selectedGuide}
+          initialDate={selectedDate}
+        />
       </div>
     );
   }
@@ -1897,7 +1942,7 @@ export default function GuideAdminContent() {
                   <div className="field">
                     <label>결제유형</label>
                     <SelectBtn
-                      options={["현금", "카드"]}
+                      options={["현금", "법인카드"]}
                       value={expenseForm.paymentType || "현금"}
                       onChange={(v) =>
                         setExpenseForm({ ...expenseForm, paymentType: v })

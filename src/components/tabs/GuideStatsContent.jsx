@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { fetchGuideStats } from "../../api/auth";
+import * as guideApi from "../../api/auth";
 import { expenseUnit } from "../../utils/expenseUnit";
 import "./GuideStatsContent.css";
 
@@ -9,8 +9,11 @@ const now = new Date();
 const thisYear = now.getFullYear();
 const thisMonth = now.getMonth() + 1;
 
-export default function GuideStatsContent() {
-  const username = sessionStorage.getItem("username");
+// api / viewAs : 👤 관리자 대신 보기면 X-View-As 붙은 api 와 그 가이드 (없으면 본인)
+export default function GuideStatsContent({ api = guideApi, viewAs = null }) {
+  const { fetchGuideStats } = api;
+  const username = viewAs ? viewAs.username : sessionStorage.getItem("username");
+  const displayName = viewAs ? viewAs.name || viewAs.username : sessionStorage.getItem("name") || username;
   const [year, setYear] = useState(thisYear);
   const [month, setMonth] = useState(thisMonth);
   const [stats, setStats] = useState(null);
@@ -41,8 +44,12 @@ export default function GuideStatsContent() {
     <div className="stats-wrapper">
       <div className="gf-header">
         <div>
-          <h2 className="gf-title">📊 내 통계</h2>
-          <p className="gf-subtitle">{username}</p>
+          {/* [📊 내 통계] 탭과 겹치지 않게 이름 · 달만 */}
+          <h2 className="gf-title">{displayName}</h2>
+          <p className="gf-subtitle">
+            {displayName !== username ? `${username} · ` : ""}
+            {year}년 {month}월 통계
+          </p>
         </div>
         <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
           <select

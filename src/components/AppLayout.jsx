@@ -16,7 +16,6 @@ import SalesAdminContent from "./tabs/salesAdmincomponent/SalesAdminContent";
 import SalesAdminStatsTab from "./tabs/salesAdmincomponent/SalesAdminStatsTab";
 import SalesContent from "./tabs/salesAdmincomponent/SalesContent";
 import SalesHolidayTab from "./tabs/salesAdmincomponent/SalesHolidayTab";
-import GuideStatsContent from "./tabs/GuideStatsContent";
 import GuideFormTabs from "./tabs/GuideFormTabs";
 import DevContent from "./tabs/DevContent";
 import RequestsContent from "./tabs/requests/RequestsContent";
@@ -36,7 +35,6 @@ const ALL_TABS = [
   { id: "sales-admin-stats", icon: "📈", label: "영업 정산 통계" },
   { id: "sales-admin", icon: "📊", label: "영업 정산관리" },
   { id: "guide-form", icon: "📝", label: "가이드 정산" },
-  { id: "guide-stats", icon: "📊", label: "내 통계" },
   { id: "sales", icon: "💼", label: "영업 정산" },
   { id: "sales-holiday", icon: "🏖", label: "영업 휴무" },
   { id: "requests", icon: "📢", label: "공지 · 요청" },
@@ -109,7 +107,7 @@ export default function AppLayout() {
           "dev",
         ],
         ROLE_SALES: ["sales", "sales-holiday"],
-        ROLE_GUIDE: ["guide-form", "guide-stats"],
+        ROLE_GUIDE: ["guide-form"],
       };
       const tabs = fallback[role] || [];
       setAllowedTabIds(tabs);
@@ -139,11 +137,7 @@ export default function AppLayout() {
     return () => clearInterval(timer);
   }, []);
 
-  // 📊 내 통계는 📝 가이드 정산 안의 하위 탭으로 (가이드 정산 권한이 없을 때만 따로 메뉴)
-  const hasGuideForm = allowedTabIds.includes("guide-form");
-  const visibleTabs = ALL_TABS.filter(
-    (t) => allowedTabIds.includes(t.id) && !(t.id === "guide-stats" && hasGuideForm),
-  );
+  const visibleTabs = ALL_TABS.filter((t) => allowedTabIds.includes(t.id));
   const currentItem = ALL_TABS.find((n) => n.id === active);
   const roleLabel = ROLE_LABEL[role] || role?.replace("ROLE_", "") || "";
   const bottomTabs = visibleTabs.slice(0, 4);
@@ -176,9 +170,8 @@ export default function AppLayout() {
       case "sales-admin-stats":
         return <SalesAdminStatsTab />;
       case "guide-form":
-        return <GuideFormTabs showStats={allowedTabIds.includes("guide-stats")} />;
-      case "guide-stats":
-        return <GuideStatsContent />;
+        // 📊 내 통계는 📝 가이드 정산 안에 항상 붙어 있는 하위 탭
+        return <GuideFormTabs />;
       case "sales":
         return <SalesContent />;
       case "sales-holiday":
