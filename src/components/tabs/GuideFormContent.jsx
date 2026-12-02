@@ -20,6 +20,8 @@ import { isPrivateTour } from "../../utils/guideTour";
 import { wholeNumberProps } from "../../utils/wholeNumberInput";
 import {
   isBookExpense,
+  isEtcExpense,
+  withEtcExpense,
   expenseUnit,
   expenseAmountLabel,
   expenseCountLabel,
@@ -365,6 +367,11 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
     const isBook = isBookExpense(expenseForm.expenseType);
     if (isBook ? !expenseForm.headcount : !expenseForm.amount || !expenseForm.headcount) {
       setError(isBook ? "권수를 입력해주세요." : "금액과 인원을 입력해주세요.");
+      return;
+    }
+    // 기타는 무엇에 쓴 돈인지 비고 필수
+    if (isEtcExpense(expenseForm.expenseType) && !(expenseForm.memo || "").trim()) {
+      setError("기타는 비고에 내용을 적어주세요.");
       return;
     }
     const payload = isBook ? { ...expenseForm, amount: 0 } : { ...expenseForm };
@@ -1841,11 +1848,11 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
                   ))}
                 </select>
               </div>
-              {expenseForm.tourName && expenseCategories.length > 0 && (
+              {expenseForm.tourName && (
                 <div className="field">
                   <label>항목 *</label>
                   <SelectBtn
-                    options={expenseCategories.map((c) => c.name)}
+                    options={withEtcExpense(expenseCategories.map((c) => c.name))}
                     value={expenseForm.expenseType}
                     onChange={(v) =>
                       setExpenseForm({ ...expenseForm, expenseType: v })
@@ -1908,10 +1915,10 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
                 </div>
               )}
               <div className="field">
-                <label>비고</label>
+                <label>비고{isEtcExpense(expenseForm.expenseType) ? " *" : ""}</label>
                 <input
                   type="text"
-                  placeholder="비고 입력 (선택)"
+                  placeholder={isEtcExpense(expenseForm.expenseType) ? "무엇에 쓴 돈인지 적어주세요 (필수)" : "비고 입력 (선택)"}
                   value={expenseForm.memo || ""}
                   onChange={(e) =>
                     setExpenseForm((f) => ({ ...f, memo: e.target.value }))

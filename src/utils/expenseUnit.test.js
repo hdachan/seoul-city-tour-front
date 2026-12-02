@@ -20,3 +20,12 @@ test("다른 항목은 그대로 인원", () => {
     expect(expenseCountLabel(t)).toBe("인원");
   }
 });
+
+test("기타 지출: 항목 끝에 한 번만 붙음", () => {
+  const { withEtcExpense, isEtcExpense } = require("./expenseUnit");
+  expect(withEtcExpense(["입장료"])).toEqual(["입장료", "기타"]);
+  expect(withEtcExpense(["기타", "입장료"])).toEqual(["기타", "입장료"]);
+  expect(withEtcExpense([])).toEqual(["기타"]);
+  expect(isEtcExpense("기타")).toBe(true);
+  expect(isEtcExpense("입장료")).toBe(false);
+});

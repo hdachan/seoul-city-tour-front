@@ -42,6 +42,8 @@ import {
   expenseUnit,
   expenseAmountLabel,
   isBookExpense,
+  isEtcExpense,
+  withEtcExpense,
   expenseCountLabel,
 } from "../../utils/expenseUnit";
 import IncomeSortToggle, { DEFAULT_INCOME_SORT, sortIncomes } from "./IncomeSortToggle";
@@ -372,6 +374,11 @@ export default function GuideAdminContent() {
   const handleSubmitExpense = async (e) => {
     e.preventDefault();
     setError("");
+    // 기타는 무엇에 쓴 돈인지 비고 필수
+    if (isEtcExpense(expenseForm.expenseType) && !(expenseForm.memo || "").trim()) {
+      setError("기타는 비고에 내용을 적어주세요.");
+      return;
+    }
     // 북한책은 권수만 적음 (금액 칸 없음 → 0원으로 저장)
     const payload = isBookExpense(expenseForm.expenseType)
       ? { ...expenseForm, amount: 0 }
@@ -1931,11 +1938,11 @@ export default function GuideAdminContent() {
                       ))}
                     </select>
                   </div>
-                  {expenseForm.tourName && expenseCategories.length > 0 && (
+                  {expenseForm.tourName && (
                     <div className="field">
                       <label>항목</label>
                       <SelectBtn
-                        options={expenseCategories.map((c) => c.name)}
+                        options={withEtcExpense(expenseCategories.map((c) => c.name))}
                         value={expenseForm.expenseType || ""}
                         onChange={(v) =>
                           setExpenseForm((f) => ({ ...f, expenseType: v }))
@@ -1995,10 +2002,10 @@ export default function GuideAdminContent() {
                     </div>
                   </div>
                   <div className="field">
-                    <label>비고</label>
+                    <label>비고{isEtcExpense(expenseForm.expenseType) ? " *" : ""}</label>
                     <input
                       type="text"
-                      placeholder="비고 입력 (선택)"
+                      placeholder={isEtcExpense(expenseForm.expenseType) ? "무엇에 쓴 돈인지 적어주세요 (필수)" : "비고 입력 (선택)"}
                       value={expenseForm.memo || ""}
                       onChange={(e) =>
                         setExpenseForm((f) => ({ ...f, memo: e.target.value }))

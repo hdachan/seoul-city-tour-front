@@ -10,3 +10,9 @@ export const expenseAmountLabel = (expenseType) =>
   isBookExpense(expenseType) ? "금액 (1권)" : "금액 (1인)";
 export const expenseCountLabel = (expenseType) =>
   isBookExpense(expenseType) ? "권수" : "인원";
+
+// "기타" 지출: 어느 투어든 항목 맨 끝에 항상 나오고, 고르면 비고가 필수
+export const ETC_EXPENSE = "기타";
+export const isEtcExpense = (expenseType) => expenseType === ETC_EXPENSE;
+export const withEtcExpense = (names) =>
+  names.includes(ETC_EXPENSE) ? names : [...names, ETC_EXPENSE];
