@@ -44,6 +44,16 @@ const ALL_TABS = [
 // 처음 열리는 탭 = 권한 있는 탭 중 메뉴 맨 위
 const firstTabOf = (tabs) => ALL_TABS.find((t) => tabs.includes(t.id))?.id || "";
 
+// 새로고침해도 보던 메뉴 그대로 (권한이 없어진 메뉴면 맨 위 메뉴)
+const ACTIVE_KEY = "activeTab";
+const startTabOf = (tabs) => {
+  let saved = "";
+  try {
+    saved = sessionStorage.getItem(ACTIVE_KEY) || "";
+  } catch {}
+  return tabs.includes(saved) ? saved : firstTabOf(tabs);
+};
+
 const ROLE_LABEL = {
   ROLE_ADMIN: "관리자",
   ROLE_SALES: "영업",
@@ -71,13 +81,13 @@ export default function AppLayout() {
       const tabs = res.data.allowedTabs || [];
       sessionStorage.setItem("allowedTabs", JSON.stringify(tabs));
       setAllowedTabIds(tabs);
-      setActive(firstTabOf(tabs));
+      setActive(startTabOf(tabs));
     } catch {
       try {
         const stored = JSON.parse(sessionStorage.getItem("allowedTabs"));
         if (Array.isArray(stored) && stored.length > 0) {
           setAllowedTabIds(stored);
-          setActive(firstTabOf(stored));
+          setActive(startTabOf(stored));
           return;
         }
       } catch {}
@@ -111,7 +121,7 @@ export default function AppLayout() {
       };
       const tabs = fallback[role] || [];
       setAllowedTabIds(tabs);
-      setActive(firstTabOf(tabs));
+      setActive(startTabOf(tabs));
     } finally {
       setLoading(false);
     }
@@ -136,6 +146,13 @@ export default function AppLayout() {
     );
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (!active) return;
+    try {
+      sessionStorage.setItem(ACTIVE_KEY, active);
+    } catch {}
+  }, [active]);
 
   const visibleTabs = ALL_TABS.filter((t) => allowedTabIds.includes(t.id));
   const currentItem = ALL_TABS.find((n) => n.id === active);
