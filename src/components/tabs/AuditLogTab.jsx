@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { fetchAuditLogs } from "../../api/audit";
 
 // 📜 변경 기록 (6개월) · 🔐 접근 시도 (30일) – 개발자 메뉴 안, 개발자만
-const TYPES = ["수입", "지출", "일비", "잠금", "계정"];
+const TYPES = ["수입", "지출", "일비", "잠금", "계정", "운행", "영수증", "영업 메모", "휴무", "영업 잠금", "영업 카테고리"];
 const pad2 = (n) => String(n).padStart(2, "0");
 
 // 이번 달부터 6개월 전까지 (변경 기록 보관 기간)
