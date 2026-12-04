@@ -108,7 +108,7 @@ test("교차: 현금 / 카드 금액 칸 두 개, 합이 옵션금액", () => {
   fireEvent.change(screen.getByLabelText("옵션금액 1"), { target: { value: "10000" } });
   fireEvent.click(screen.getByLabelText("옵션 1 교차"));
   expect(screen.queryByLabelText("옵션금액 1")).toBeNull();
-  expect(screen.getByLabelText("옵션 현금 1")).toHaveValue(10000); // 적어둔 금액은 현금 칸으로
+  expect(screen.getByLabelText("옵션 현금 1")).toHaveValue("10,000"); // 적어둔 금액은 현금 칸으로
   fireEvent.change(screen.getByLabelText("옵션 현금 1"), { target: { value: "4000" } });
   fireEvent.change(screen.getByLabelText("옵션 카드 1"), { target: { value: "6000" } });
   expect(value[0]).toMatchObject({ paymentType: "교차", cashAmount: "4000", cardAmount: "6000", amount: 10000 });

@@ -5,7 +5,7 @@
 // (현금 · 그외-현금 → 현금, 카드 · 그외-카드 → 카드, 그외-교차 → 교차, 완불 · 그외 → 직접 고름).
 // 직접 누르기 전까지는 수입 결제유형을 바꾸면 옵션도 따라 바뀜.
 import { useEffect, useRef, useState } from "react";
-import { wholeNumberProps } from "../../utils/wholeNumberInput";
+import MoneyInput from "./MoneyInput";
 
 const ETC = "기타";
 const PAYS = ["현금", "카드", "교차"];
@@ -68,8 +68,10 @@ export const useTourOptions = (tourName, fetcher) => {
 };
 
 const payBtn = (active) => ({
+  flex: 1,
+  minHeight: "40px",
   padding: "8px 10px",
-  fontSize: "12px",
+  fontSize: "14px",
   borderRadius: "8px",
   cursor: "pointer",
   whiteSpace: "nowrap",
@@ -78,6 +80,18 @@ const payBtn = (active) => ({
   color: active ? "#1557b0" : "#555",
   fontWeight: active ? 600 : 400,
 });
+
+const card = {
+  display: "flex",
+  flexDirection: "column",
+  gap: "8px",
+  padding: "10px 12px",
+  marginBottom: "8px",
+  background: "#f8fafc",
+  border: "1px solid #d1d5db",
+  borderRadius: "10px",
+};
+const subLabel = { fontSize: "12px", color: "#555", marginBottom: "4px" };
 
 export default function IncomeOptions({ options = [], onChange, tourName, tourOptions = [], paymentType, label = "", showSum = true }) {
   // 수입 결제유형이 바뀌면 직접 안 누른 옵션은 따라 바뀜
@@ -126,12 +140,24 @@ export default function IncomeOptions({ options = [], onChange, tourName, tourOp
       {options.map((o, idx) => {
         const custom = isCustom(o, names);
         return (
-          <div key={idx} style={{ display: "flex", gap: "6px", alignItems: "center", flexWrap: "wrap", marginBottom: "6px" }}>
+          // 옵션 하나 = 카드 한 장: 옵션 고르기 → 결제 → 금액 순서로 위에서 아래로
+          <div key={idx} style={card}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span style={{ fontSize: "13px", fontWeight: 600, color: "#374151" }}>옵션 {idx + 1}</span>
+              <button
+                type="button"
+                aria-label={`${label}옵션 ${idx + 1} 빼기`}
+                onClick={() => onChange(options.filter((_, i) => i !== idx))}
+                style={{ background: "none", border: "none", color: "#c0392b", cursor: "pointer", fontSize: "13px", padding: "4px" }}
+              >
+                ✕ 빼기
+              </button>
+            </div>
             <select
               aria-label={`${label}옵션 ${idx + 1}`}
               value={custom ? ETC : o.optionName || ""}
               onChange={(e) => pick(idx, e.target.value)}
-              style={{ flex: "1 1 120px", minWidth: 0 }}
+              style={{ width: "100%" }}
             >
               <option value="">옵션 선택</option>
               {names.map((n) => (
@@ -145,63 +171,51 @@ export default function IncomeOptions({ options = [], onChange, tourName, tourOp
               <input
                 type="text"
                 aria-label={`${label}기타 내용 ${idx + 1}`}
-                placeholder="내용 입력"
+                placeholder="기타 내용 입력"
                 value={o.optionName || ""}
                 onChange={(e) => change(idx, "optionName", e.target.value)}
-                style={{ flex: "1 1 120px", minWidth: 0 }}
+                style={{ width: "100%", boxSizing: "border-box" }}
               />
             )}
+            <div style={{ display: "flex", gap: "6px" }}>
+              {PAYS.map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  aria-pressed={o.paymentType === p}
+                  aria-label={`${label}옵션 ${idx + 1} ${p}`}
+                  onClick={() => choosePay(idx, p)}
+                  style={payBtn(o.paymentType === p)}
+                >
+                  {p}
+                </button>
+              ))}
+            </div>
             {o.paymentType === "교차" ? (
-              <>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
                 {[
                   ["cashAmount", "현금"],
                   ["cardAmount", "카드"],
                 ].map(([key, name]) => (
-                  <span key={key} style={{ display: "flex", alignItems: "center", gap: "4px", flex: "1 1 110px", minWidth: 0 }}>
-                    <span style={{ fontSize: "12px", color: "#555", whiteSpace: "nowrap" }}>{name}</span>
-                    <input
-                      type="number"
-                      {...wholeNumberProps}
-                      aria-label={`${label}옵션 ${name} ${idx + 1}`}
-                      placeholder={`${name} 금액`}
+                  <div key={key}>
+                    <div style={subLabel}>{name} 금액</div>
+                    <MoneyInput
+                      ariaLabel={`${label}옵션 ${name} ${idx + 1}`}
+                      placeholder={name}
                       value={o[key] || ""}
-                      onChange={(e) => changeSplit(idx, key, e.target.value)}
-                      style={{ flex: 1, minWidth: 0 }}
+                      onChange={(v) => changeSplit(idx, key, v)}
                     />
-                  </span>
+                  </div>
                 ))}
-              </>
+              </div>
             ) : (
-              <input
-                type="number"
-                {...wholeNumberProps}
-                aria-label={`${label}옵션금액 ${idx + 1}`}
-                placeholder="옵션금액"
+              <MoneyInput
+                ariaLabel={`${label}옵션금액 ${idx + 1}`}
+                placeholder="옵션 금액"
                 value={o.amount || ""}
-                onChange={(e) => change(idx, "amount", e.target.value)}
-                style={{ flex: "1 1 90px", minWidth: 0 }}
+                onChange={(v) => change(idx, "amount", v)}
               />
             )}
-            {PAYS.map((p) => (
-              <button
-                key={p}
-                type="button"
-                aria-pressed={o.paymentType === p}
-                aria-label={`${label}옵션 ${idx + 1} ${p}`}
-                onClick={() => choosePay(idx, p)}
-                style={payBtn(o.paymentType === p)}
-              >
-                {p}
-              </button>
-            ))}
-            <button
-              type="button"
-              aria-label={`${label}옵션 ${idx + 1} 빼기`}
-              onClick={() => onChange(options.filter((_, i) => i !== idx))}
-              style={{ background: "none", border: "none", color: "#c0392b", cursor: "pointer", fontSize: "13px" }}
-            >
-              ✕
-            </button>
           </div>
         );
       })}
@@ -211,8 +225,8 @@ export default function IncomeOptions({ options = [], onChange, tourName, tourOp
           onClick={() => onChange([...options, { optionName: "", amount: "", paymentType: defaultPay(paymentType) }])}
           style={{
             width: "100%",
-            padding: "7px",
-            fontSize: "12px",
+            padding: "10px",
+            fontSize: "14px",
             color: "#1557b0",
             background: "none",
             border: "1.5px dashed #1557b0",
