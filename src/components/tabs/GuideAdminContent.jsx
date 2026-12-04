@@ -105,6 +105,13 @@ export default function GuideAdminContent() {
   const [selectedGuide, setSelectedGuide] = useState(null);
   // 한 사람 상세: 🛠 관리자 화면 / 👤 그 가이드가 보는 📝 가이드 정산 화면 그대로 (문제 찾기 · 대신 입력)
   const [viewMode, setViewMode] = useState("admin");
+  // 폰 (768px 미만): 표 대신 카드, 합계는 2칸씩
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
   const [selectedDate, setSelectedDate] = useState(
     toDateStr(new Date()),
   );
@@ -543,9 +550,11 @@ export default function GuideAdminContent() {
 
   const filterBarJsx = (
     <div
+      className="ga-filterbar"
       style={{
         display: "flex",
         alignItems: "center",
+        flexWrap: "wrap",
         gap: "10px",
         marginBottom: "1.2rem",
         background: "#fff",
@@ -601,7 +610,7 @@ export default function GuideAdminContent() {
       )}
       {/* 📝 가이드 정산 화면처럼 월 · 날짜 드롭다운 (기록 있는 날 ●, 잠긴 달 🔒) */}
       {selectedGuide && viewMode === "admin" && (
-        <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+        <div className="ga-dates" style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
           <select
             className="gf-date-select is-month"
             aria-label="월"
@@ -668,6 +677,7 @@ export default function GuideAdminContent() {
       )}
       {selectedGuide && viewMode === "admin" && (
         <button
+          className="ga-lock"
           onClick={() => handleToggleLock(selectedGuide, isLocked)}
           style={{
             marginLeft: "auto",
@@ -945,34 +955,35 @@ export default function GuideAdminContent() {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(4,1fr)",
-              gap: "12px",
+              gridTemplateColumns: isMobile ? "repeat(2,1fr)" : "repeat(4,1fr)",
+              gap: isMobile ? "8px" : "12px",
               marginBottom: "1.2rem",
             }}
           >
-            <div style={cardStyle("#eff6ff")}>
+            <div style={cardStyle(isMobile, "#eff6ff")}>
               <div style={labelStyle}>총 인원수</div>
-              <div style={{ ...valueStyle, color: "#1557b0" }}>
+              <div style={{ ...valueStyle, ...(isMobile ? mobileValue : {}), color: "#1557b0" }}>
                 {totalHeadcount}명
               </div>
             </div>
-            <div style={cardStyle("#e0e7ff")}>
+            <div style={cardStyle(isMobile, "#e0e7ff")}>
               <div style={labelStyle}>현금 수입합계</div>
-              <div style={{ ...valueStyle, color: "#059669" }}>
+              <div style={{ ...valueStyle, ...(isMobile ? mobileValue : {}), color: "#059669" }}>
                 {fmt(cashTotal)}
               </div>
             </div>
-            <div style={cardStyle("#fde8e8")}>
+            <div style={cardStyle(isMobile, "#fde8e8")}>
               <div style={labelStyle}>지출합계 (현금)</div>
-              <div style={{ ...valueStyle, color: "#e53e3e" }}>
+              <div style={{ ...valueStyle, ...(isMobile ? mobileValue : {}), color: "#e53e3e" }}>
                 {fmt(expCashTotal)}
               </div>
             </div>
-            <div style={cardStyle(netTotal >= 0 ? "#ecfdf5" : "#fff0f0")}>
+            <div style={cardStyle(isMobile, netTotal >= 0 ? "#ecfdf5" : "#fff0f0")}>
               <div style={labelStyle}>토탈</div>
               <div
                 style={{
                   ...valueStyle,
+                  ...(isMobile ? mobileValue : {}),
                   color: netTotal >= 0 ? "#059669" : "#e53e3e",
                 }}
               >
@@ -986,33 +997,33 @@ export default function GuideAdminContent() {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(4,1fr)",
-              gap: "12px",
+              gridTemplateColumns: isMobile ? "repeat(2,1fr)" : "repeat(4,1fr)",
+              gap: isMobile ? "8px" : "12px",
               marginTop: "-0.6rem",
               marginBottom: "1.2rem",
             }}
           >
-            <div style={cardStyle("#dbeafe")}>
+            <div style={cardStyle(isMobile, "#dbeafe")}>
               <div style={labelStyle}>카드 수입합계</div>
-              <div style={{ ...valueStyle, color: "#1e40af" }}>
+              <div style={{ ...valueStyle, ...(isMobile ? mobileValue : {}), color: "#1e40af" }}>
                 {fmt(cardTotal)}
               </div>
             </div>
-            <div style={cardStyle("#fde8e8")}>
+            <div style={cardStyle(isMobile, "#fde8e8")}>
               <div style={labelStyle}>지출합계 (카드)</div>
-              <div style={{ ...valueStyle, color: "#e53e3e" }}>
+              <div style={{ ...valueStyle, ...(isMobile ? mobileValue : {}), color: "#e53e3e" }}>
                 {fmt(expCardTotal)}
               </div>
             </div>
-            <div style={cardStyle("#fef3c7")}>
+            <div style={cardStyle(isMobile, "#fef3c7")}>
               <div style={labelStyle}>인삼 · 책 현금 합계</div>
-              <div style={{ ...valueStyle, color: "#92400e" }}>
+              <div style={{ ...valueStyle, ...(isMobile ? mobileValue : {}), color: "#92400e" }}>
                 {fmt(optionCashTotal)}
               </div>
             </div>
-            <div style={cardStyle("#fef3c7")}>
+            <div style={cardStyle(isMobile, "#fef3c7")}>
               <div style={labelStyle}>인삼 · 책 카드 합계</div>
-              <div style={{ ...valueStyle, color: "#92400e" }}>
+              <div style={{ ...valueStyle, ...(isMobile ? mobileValue : {}), color: "#92400e" }}>
                 {fmt(optionCardTotal)}
               </div>
             </div>
@@ -1023,10 +1034,12 @@ export default function GuideAdminContent() {
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
-              marginBottom: "0",
+              flexWrap: isMobile ? "wrap" : "nowrap",
+              gap: isMobile ? "8px" : 0,
+              marginBottom: isMobile ? "10px" : "0",
             }}
           >
-            <div className="gf-tab-bar" style={{ marginBottom: 0, flex: 1 }}>
+            <div className="gf-tab-bar" style={{ marginBottom: 0, flex: isMobile ? "1 1 100%" : 1 }}>
               <button
                 className={`gf-tab ${activeTab === "income" ? "active" : ""}`}
                 onClick={() => setActiveTab("income")}
@@ -1046,7 +1059,7 @@ export default function GuideAdminContent() {
                 일비 ({filteredDailyFees.length}건)
               </button>
             </div>
-            <div style={{ paddingLeft: "12px" }}>
+            <div className={isMobile ? "ga-add-full" : ""} style={{ paddingLeft: isMobile ? 0 : "12px", width: isMobile ? "100%" : "auto" }}>
               {activeTab === "income" && (
                 <button className="btn-primary" onClick={openIncomeAdd}>
                   ＋수입추가
@@ -1068,7 +1081,68 @@ export default function GuideAdminContent() {
           {activeTab === "income" && (
             <IncomeSortToggle value={incomeSort} onChange={setIncomeSort} />
           )}
-          {activeTab === "income" && (
+          {activeTab === "income" && isMobile && (
+            <div className="ga-cards">
+              {filteredIncomes.length === 0 ? (
+                <div className="ga-card-empty">수입 내역이 없습니다.</div>
+              ) : (
+                filteredIncomes.map((i) => (
+                  <div key={i.id} className="ga-card">
+                    <div className="ga-card-top">
+                      <div>
+                        <div className="ga-card-title">{i.tourName}</div>
+                        <div className="ga-card-sub">
+                          {i.date}
+                          {i.representativeName ? ` · ${i.representativeName}` : ""}
+                        </div>
+                      </div>
+                      <span className="pay-badge" style={payBadge(i.paymentType)}>
+                        {payLabel(i.paymentType)}
+                      </span>
+                    </div>
+                    <div className="ga-card-mid">
+                      <div className="ga-card-detail">
+                        {Number(i.amount) > 0 && (
+                          <div>
+                            {isPrivateTour(i.tourName) ? "총액" : "어른"} {fmt(i.amount)}
+                          </div>
+                        )}
+                        {Number(i.childAmount) > 0 && <div>아이 {fmt(i.childAmount)}</div>}
+                        {i.adult ? (
+                          <div>
+                            {isPrivateTour(i.tourName) ? "인원" : "어른"} {i.adult}
+                            {i.child ? ` / 아이 ${i.child}` : ""}
+                            {i.infant ? ` / 유아 ${i.infant}` : ""}명
+                          </div>
+                        ) : i.headcount ? (
+                          <div>{i.headcount}명</div>
+                        ) : null}
+                        {i.paymentType === "그외-교차" && (
+                          <div>
+                            현금 {fmt(i.cashAmount || 0)} / 카드 {fmt(i.cardAmount || 0)}
+                          </div>
+                        )}
+                        {i.memo && <div className="ga-card-memo">비고: {i.memo}</div>}
+                      </div>
+                      <div className="ga-card-total">
+                        {i.totalAmount ? fmt(i.totalAmount) : "-"}
+                        <OptionList options={i.options} />
+                      </div>
+                    </div>
+                    <div className="ga-card-btns">
+                      <button onClick={() => openIncomeEdit(i)} style={editBtnStyle}>
+                        수정
+                      </button>
+                      <button onClick={() => handleDeleteIncome(i.id)} className="delete-btn">
+                        삭제
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+          {activeTab === "income" && !isMobile && (
             <div className="gf-table-wrap">
               <table className="gf-table">
                 <colgroup>
@@ -1199,7 +1273,58 @@ export default function GuideAdminContent() {
             </div>
           )}
 
-          {activeTab === "expense" && (
+          {activeTab === "expense" && isMobile && (
+            <div className="ga-cards">
+              {filteredExpenses.length === 0 ? (
+                <div className="ga-card-empty">지출 내역이 없습니다.</div>
+              ) : (
+                filteredExpenses.map((e) => (
+                  <div key={e.id} className="ga-card">
+                    <div className="ga-card-top">
+                      <div>
+                        <div className="ga-card-title">
+                          <span className="pay-badge" style={expTypeBadge(e.expenseType)}>
+                            {e.expenseType}
+                          </span>
+                        </div>
+                        <div className="ga-card-sub">
+                          {e.date}
+                          {e.tourName ? ` · ${e.tourName}` : ""}
+                        </div>
+                      </div>
+                      <span className="pay-badge" style={payBadge(e.paymentType)}>
+                        {e.paymentType}
+                      </span>
+                    </div>
+                    <div className="ga-card-mid">
+                      <div className="ga-card-detail">
+                        {!(isBookExpense(e.expenseType) && !e.amount) && <div>{fmt(e.amount)}</div>}
+                        {e.headcount ? (
+                          <div>
+                            {e.headcount}
+                            {expenseUnit(e.expenseType)}
+                          </div>
+                        ) : null}
+                        {e.memo && <div className="ga-card-memo">비고: {e.memo}</div>}
+                      </div>
+                      <div className="ga-card-total" style={{ color: "#e53e3e" }}>
+                        {e.totalAmount ? fmt(e.totalAmount) : "-"}
+                      </div>
+                    </div>
+                    <div className="ga-card-btns">
+                      <button onClick={() => openExpenseEdit(e)} style={editBtnStyle}>
+                        수정
+                      </button>
+                      <button onClick={() => handleDeleteExpense(e.id)} className="delete-btn">
+                        삭제
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+          {activeTab === "expense" && !isMobile && (
             <div className="gf-table-wrap">
               <table className="gf-table">
                 <colgroup>
@@ -1292,7 +1417,33 @@ export default function GuideAdminContent() {
             </div>
           )}
 
-          {activeTab === "dailyfee" && (
+          {activeTab === "dailyfee" && isMobile && (
+            <div className="ga-cards">
+              {filteredDailyFees.length === 0 ? (
+                <div className="ga-card-empty">일비 내역이 없습니다.</div>
+              ) : (
+                filteredDailyFees.map((d) => (
+                  <div key={d.id} className="ga-card ga-card-row">
+                    <div>
+                      <div className="ga-card-sub">{d.date}</div>
+                      <div className="ga-card-total" style={{ color: "#1d4ed8" }}>
+                        {fmt(d.amount)}
+                      </div>
+                    </div>
+                    <div className="ga-card-btns" style={{ marginTop: 0 }}>
+                      <button onClick={() => openFeeEdit(d)} style={editBtnStyle}>
+                        수정
+                      </button>
+                      <button onClick={() => handleDeleteFee(d.id)} className="delete-btn">
+                        삭제
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+          {activeTab === "dailyfee" && !isMobile && (
             <div>
               <div className="gf-table-wrap">
                 <table className="gf-table">
@@ -1349,9 +1500,9 @@ export default function GuideAdminContent() {
           {incomeModal.mode && (
             <div className="modal-bg">
               <div
-                className="modal"
+                className="modal gf-income-modal"
                 onClick={(e) => e.stopPropagation()}
-                style={{ minWidth: "360px", width: "100%", maxWidth: "480px" }}
+                style={{ minWidth: isMobile ? 0 : "360px", width: "100%", maxWidth: isMobile ? "none" : "480px" }}
               >
                 <h3 className="modal-title">
                   수입 {incomeModal.mode === "add" ? "추가" : "수정"}
@@ -1862,7 +2013,7 @@ export default function GuideAdminContent() {
               <div
                 className="modal"
                 onClick={(e) => e.stopPropagation()}
-                style={{ minWidth: "360px", width: "100%", maxWidth: "480px" }}
+                style={{ minWidth: isMobile ? 0 : "360px", width: "100%", maxWidth: isMobile ? "none" : "480px" }}
               >
                 <h3 className="modal-title">
                   지출 {expenseModal.mode === "add" ? "추가" : "수정"}
@@ -1998,7 +2149,7 @@ export default function GuideAdminContent() {
               <div
                 className="modal"
                 onClick={(e) => e.stopPropagation()}
-                style={{ minWidth: "360px", width: "100%", maxWidth: "480px" }}
+                style={{ minWidth: isMobile ? 0 : "360px", width: "100%", maxWidth: isMobile ? "none" : "480px" }}
               >
                 <h3 className="modal-title">
                   일비 {dailyFeeModal.mode === "add" ? "추가" : "수정"}
@@ -2065,15 +2216,16 @@ const selStyle = {
   outline: "none",
   background: "#fff",
 };
-const cardStyle = (bg) => ({
+const cardStyle = (isMobile, bg) => ({
   background: "#fff",
   borderRadius: "12px",
-  padding: "1rem 1.2rem",
+  padding: isMobile ? "10px 12px" : "1rem 1.2rem",
   boxShadow: "0 1px 4px rgba(0,0,0,0.07)",
   borderLeft: `4px solid ${bg}`,
 });
 const labelStyle = { fontSize: "12px", color: "#888", marginBottom: "6px" };
 const valueStyle = { fontSize: "20px", fontWeight: 700, color: "#1a1a1a" };
+const mobileValue = { fontSize: "17px" };
 const editBtnStyle = {
   padding: "4px 10px",
   background: "#eff6ff",

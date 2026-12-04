@@ -33,9 +33,6 @@ import { payLabel, PAY_BUTTONS, payButtonValue, payFromButton } from "../../util
 const TAX_RATE = 0.033;
 const today = () => toDateStr(new Date());
 
-// 가이드 정산 설명서 링크 (여기만 바꾸면 됨)
-const GUIDE_MANUAL_URL =
-  "https://aquamarine-armchair-686.notion.site/3e2d8a6d432180bd967bd8cc2796059e#3e2d8a6d432180af8142d7294867fe88";
 // 입력은 오늘까지 (지난 날짜는 달이 잠기기 전까지 가능, 잠금은 서버가 달 기준으로 알려줌)
 const isNotFuture = (date) => date <= toDateStr(new Date());
 
@@ -560,40 +557,6 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
           >
             {/* 메뉴 제목 · [📝 정산 입력] 탭과 겹치지 않게 이름만 */}
             {displayName}
-            <a
-              href={GUIDE_MANUAL_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              title="사용 설명서 보기"
-              aria-label="사용 설명서 보기"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                width: "22px",
-                height: "22px",
-                borderRadius: "50%",
-                background: "#4f46e5",
-                color: "#fff",
-                fontSize: "13px",
-                fontWeight: 800,
-                textDecoration: "none",
-                lineHeight: 1,
-                cursor: "pointer",
-                boxShadow: "0 2px 6px rgba(79,70,229,0.35)",
-                transition: "background 0.15s, transform 0.15s",
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = "#4338ca";
-                e.currentTarget.style.transform = "scale(1.1)";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = "#4f46e5";
-                e.currentTarget.style.transform = "scale(1)";
-              }}
-            >
-              !
-            </a>
           </h2>
           <p className="gf-subtitle">
             {displayName !== username ? `${username} · ` : ""}

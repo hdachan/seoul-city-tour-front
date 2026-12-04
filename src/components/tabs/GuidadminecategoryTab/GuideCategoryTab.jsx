@@ -80,7 +80,7 @@ export default function GuideCategoryTab({
             </form>
           </div>
           <div className="gf-table-wrap">
-            <table className="gf-table">
+            <table className="gf-table ga-fit-table">
               <thead>
                 <tr>
                   <th>투어명</th>
@@ -240,7 +240,7 @@ export default function GuideCategoryTab({
             </form>
           </div>
           <div className="gf-table-wrap">
-            <table className="gf-table">
+            <table className="gf-table ga-fit-table">
               <thead>
                 <tr>
                   <th>투어</th>

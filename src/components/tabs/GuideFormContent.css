@@ -567,3 +567,113 @@
   min-height: 48px;
   font-size: 16px;
 }
+
+/* ───── 📂 가이드 정산관리 – 폰 화면 ───── */
+.ga-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ga-card {
+  background: #fff;
+  border: 1px solid #e8eaed;
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.ga-card-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.ga-card-empty {
+  text-align: center;
+  padding: 2rem;
+  color: #bbb;
+  font-size: 13px;
+}
+.ga-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.ga-card-title {
+  font-weight: 700;
+  font-size: 15px;
+}
+.ga-card-sub {
+  font-size: 12px;
+  color: #888;
+  margin-top: 2px;
+}
+.ga-card-mid {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 8px;
+}
+.ga-card-detail {
+  font-size: 13px;
+  color: #555;
+  line-height: 1.6;
+}
+.ga-card-memo {
+  color: #6b7280;
+}
+.ga-card-total {
+  font-weight: 700;
+  font-size: 16px;
+  color: #059669;
+  text-align: right;
+  white-space: nowrap;
+}
+.ga-card-btns {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 10px;
+}
+.ga-card-btns button {
+  min-height: 34px;
+  padding: 6px 14px !important;
+  font-size: 13px !important;
+}
+@media (max-width: 768px) {
+  .ga-filterbar {
+    padding: 10px 12px !important;
+    gap: 8px !important;
+  }
+  .ga-filterbar .ga-dates {
+    order: 3;
+    width: 100%;
+    flex-wrap: nowrap !important;
+  }
+  .ga-filterbar .ga-dates .is-day {
+    flex: 1;
+    min-width: 0;
+  }
+  .ga-filterbar .ga-viewmode {
+    order: 4;
+    display: flex;
+    width: 100%;
+  }
+  .ga-filterbar .ga-viewmode button {
+    flex: 1;
+    padding: 9px 8px;
+  }
+  .ga-filterbar .ga-lock {
+    order: 5;
+    width: 100%;
+    margin-left: 0 !important;
+  }
+  .ga-add-full .btn-primary {
+    width: 100%;
+    min-height: 42px;
+  }
+}
+
+/* 카테고리 표: 칸이 2~3개라 폰에서도 옆으로 안 넘치게 */
+.gf-table.ga-fit-table {
+  min-width: 0;
+}
