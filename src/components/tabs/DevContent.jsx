@@ -6,9 +6,12 @@ import {
   updateRole,
   deleteRole,
 } from "../../api/auth";
+import { getRoleFromToken } from "../../utils/tokenUtils";
+import AuditLogTab from "./AuditLogTab";
 
 
-export default function DevContent() {
+// ⚙️ 역할 · 탭 권한 설정 (원래 개발 탭 화면)
+function RoleSettings() {
   const [roles, setRoles] = useState([]);
   const [allTabs, setAllTabs] = useState([]);
   const [error, setError] = useState("");
@@ -497,3 +500,28 @@ const editBtnStyle = {
   cursor: "pointer",
   fontWeight: 500,
 };
+
+// ⚙️ 개발 탭 – 개발자 계정이면 [권한 설정] [📜 변경 기록] [🔐 접근 시도]
+//   (개발 탭을 받은 다른 역할은 권한 설정만 – 기록은 서버도 개발자만 줌)
+export default function DevContent() {
+  const isDev = getRoleFromToken() === "ROLE_DEV";
+  const [sub, setSub] = useState("roles");
+  if (!isDev) return <RoleSettings />;
+  const tab = (id, label) => (
+    <button className={`gf-tab ${sub === id ? "active" : ""}`} onClick={() => setSub(id)}>
+      {label}
+    </button>
+  );
+  return (
+    <div>
+      <div className="gf-tab-bar" style={{ marginBottom: "16px" }}>
+        {tab("roles", "⚙️ 권한 설정")}
+        {tab("change", "📜 변경 기록")}
+        {tab("access", "🔐 접근 시도")}
+      </div>
+      {sub === "roles" && <RoleSettings />}
+      {sub === "change" && <AuditLogTab key="change" kind="CHANGE" />}
+      {sub === "access" && <AuditLogTab key="access" kind="ACCESS" />}
+    </div>
+  );
+}
