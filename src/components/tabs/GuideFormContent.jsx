@@ -18,6 +18,7 @@ import { toDateStr } from "../../utils/dateUtils";
 import { useDateRollover } from "../../utils/useToday";
 import { isPrivateTour } from "../../utils/guideTour";
 import { wholeNumberProps } from "../../utils/wholeNumberInput";
+import MoneyInput from "./MoneyInput";
 import {
   isBookExpense,
   isEtcExpense,
@@ -1382,31 +1383,19 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
                   >
                     <div className="field">
                       <label>현금 총액</label>
-                      <input
-                        type="number"
-                        {...wholeNumberProps}
-                        placeholder="금액"
+                      <MoneyInput
                         value={incomeForm.cashAmount || ""}
-                        onChange={(e) =>
-                          setIncomeForm((f) => ({
-                            ...f,
-                            cashAmount: e.target.value,
-                          }))
+                        onChange={(v) =>
+                          setIncomeForm((f) => ({ ...f, cashAmount: v }))
                         }
                       />
                     </div>
                     <div className="field">
                       <label>카드 총액</label>
-                      <input
-                        type="number"
-                        {...wholeNumberProps}
-                        placeholder="금액"
+                      <MoneyInput
                         value={incomeForm.cardAmount || ""}
-                        onChange={(e) =>
-                          setIncomeForm((f) => ({
-                            ...f,
-                            cardAmount: e.target.value,
-                          }))
+                        onChange={(v) =>
+                          setIncomeForm((f) => ({ ...f, cardAmount: v }))
                         }
                       />
                     </div>
@@ -1622,17 +1611,9 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
                     >
                       <div className="field">
                         <label>{isPrivate ? "금액 (총액)" : "금액 (1인)"}</label>
-                        <input
-                          type="number"
-                          {...wholeNumberProps}
-                          placeholder="금액"
+                        <MoneyInput
                           value={incomeForm.amount}
-                          onChange={(e) =>
-                            setIncomeForm((f) => ({
-                              ...f,
-                              amount: e.target.value,
-                            }))
-                          }
+                          onChange={(v) => setIncomeForm((f) => ({ ...f, amount: v }))}
                         />
                       </div>
                       <div className="field">
@@ -1669,16 +1650,10 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
                         >
                           <div className="field">
                             <label>아이 금액(1인)</label>
-                            <input
-                              type="number"
-                              {...wholeNumberProps}
-                              placeholder="금액"
+                            <MoneyInput
                               value={incomeForm.childAmount || ""}
-                              onChange={(e) =>
-                                setIncomeForm((f) => ({
-                                  ...f,
-                                  childAmount: e.target.value,
-                                }))
+                              onChange={(v) =>
+                                setIncomeForm((f) => ({ ...f, childAmount: v }))
                               }
                             />
                           </div>
@@ -1817,11 +1792,7 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
                 <select
                   value={expenseForm.tourName || ""}
                   onChange={(e) => {
-                    setExpenseForm((f) => ({
-                      ...f,
-                      tourName: e.target.value,
-                      expenseType: "",
-                    }));
+                    setExpenseForm((f) => ({ ...f, tourName: e.target.value, expenseType: "" }));
                     const t = tourNames.find((t) => t.name === e.target.value);
                     if (t) {
                       fetchExpenseCategories(t.id)
@@ -1854,9 +1825,7 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
                   <SelectBtn
                     options={withEtcExpense(expenseCategories.map((c) => c.name))}
                     value={expenseForm.expenseType}
-                    onChange={(v) =>
-                      setExpenseForm({ ...expenseForm, expenseType: v })
-                    }
+                    onChange={(v) => setExpenseForm((f) => ({ ...f, expenseType: v }))}
                     badgeFn={expTypeBadge}
                   />
                 </div>
@@ -1882,14 +1851,9 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
                 {!isBookExpense(expenseForm.expenseType) && (
                 <div className="field">
                   <label>{expenseAmountLabel(expenseForm.expenseType)} *</label>
-                  <input
-                    type="number"
-                    {...wholeNumberProps}
-                    placeholder="금액"
+                  <MoneyInput
                     value={expenseForm.amount}
-                    onChange={(e) =>
-                      setExpenseForm({ ...expenseForm, amount: e.target.value })
-                    }
+                    onChange={(v) => setExpenseForm((f) => ({ ...f, amount: v }))}
                   />
                 </div>
                 )}
@@ -1911,7 +1875,8 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
               </div>
               {!isBookExpense(expenseForm.expenseType) && expenseForm.amount && expenseForm.headcount && (
                 <div className="total-preview">
-                  합계: <strong>{fmt(previewExpenseTotal())}</strong>
+                  {fmt(expenseForm.amount)} × {expenseForm.headcount}{expenseUnit(expenseForm.expenseType)} ={" "}
+                  <strong>{fmt(previewExpenseTotal())}</strong>
                 </div>
               )}
               <div className="field">
@@ -1977,14 +1942,9 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
               </div>
               <div className="field">
                 <label>일비 금액 *</label>
-                <input
-                  type="number"
-                  {...wholeNumberProps}
-                  placeholder="금액 입력"
+                <MoneyInput
                   value={dailyFeeForm.amount}
-                  onChange={(e) =>
-                    setDailyFeeForm({ ...dailyFeeForm, amount: e.target.value })
-                  }
+                  onChange={(v) => setDailyFeeForm((f) => ({ ...f, amount: v }))}
                 />
               </div>
               {dailyFeeForm.amount && (

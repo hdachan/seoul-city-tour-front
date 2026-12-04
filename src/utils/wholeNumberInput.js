@@ -16,6 +16,7 @@ if (typeof document !== "undefined") {
 
 export const wholeNumberProps = {
   min: 0,
+  inputMode: "numeric", // 폰에서 숫자 키패드
   step: 1,
   "data-no-wheel": "",
   onKeyDown: (e) => {

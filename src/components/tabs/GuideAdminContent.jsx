@@ -38,6 +38,7 @@ import {
 import { toDateStr } from "../../utils/dateUtils";
 import { useDateRollover } from "../../utils/useToday";
 import { wholeNumberProps } from "../../utils/wholeNumberInput";
+import MoneyInput from "./MoneyInput";
 import {
   expenseUnit,
   expenseAmountLabel,
@@ -124,6 +125,39 @@ export default function GuideAdminContent() {
   const [incomes, setIncomes] = useState([]);
   const [expenses, setExpenses] = useState([]);
   const [dailyFees, setDailyFees] = useState([]);
+  // 한 사람 상세 – 월 · 날짜 드롭다운 (📝 가이드 정산과 같은 모양)
+  const pad2 = (n) => String(n).padStart(2, "0");
+  // 보고 있는 날짜의 달 기준 (자료도 그 달 것을 불러옴)
+  const ym = (selectedDate || toDateStr(now)).slice(0, 7);
+  const [selY, selM] = ym.split("-").map(Number);
+  const monthOptions = (() => {
+    const list = [];
+    for (let i = 12; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      list.push(`${d.getFullYear()}-${pad2(d.getMonth() + 1)}`);
+    }
+    if (!list.includes(ym)) list.push(ym);
+    return list.sort().reverse();
+  })();
+  const monthLabel = (v) => {
+    const [y, m] = v.split("-").map(Number);
+    return y === now.getFullYear() ? `${m}월` : `${String(y).slice(2)}년 ${m}월`;
+  };
+  const dayOptions = Array.from(
+    { length: new Date(selY, selM, 0).getDate() },
+    (_, i) => `${ym}-${pad2(i + 1)}`,
+  );
+  const enteredDays = new Set(
+    [...incomes, ...expenses, ...dailyFees].map((r) => r.date),
+  );
+  // 달을 바꾸면: 이번 달이면 오늘, 아니면 그 달 1일
+  const changeMonth = (v) => {
+    const [y, m] = v.split("-").map(Number);
+    const t = toDateStr(new Date());
+    setSelectedDate(t.startsWith(v) ? t : `${v}-01`);
+    setYear(y);
+    setMonth(m);
+  };
   const [activeTab, setActiveTab] = useState("income");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -565,71 +599,37 @@ export default function GuideAdminContent() {
           </select>
         </>
       )}
+      {/* 📝 가이드 정산 화면처럼 월 · 날짜 드롭다운 (기록 있는 날 ●, 잠긴 달 🔒) */}
       {selectedGuide && viewMode === "admin" && (
-        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-          <button
-            type="button"
-            onClick={() => {
-              const d = new Date(selectedDate);
-              d.setDate(d.getDate() - 1);
-              const nd = toDateStr(d);
-              setSelectedDate(nd);
-              setYear(d.getFullYear());
-              setMonth(d.getMonth() + 1);
-            }}
-            style={{
-              background: "none",
-              border: "1px solid #e0e0e0",
-              borderRadius: "6px",
-              padding: "4px 10px",
-              cursor: "pointer",
-              fontSize: "14px",
-            }}
+        <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+          <select
+            className="gf-date-select is-month"
+            aria-label="월"
+            value={ym}
+            onChange={(e) => changeMonth(e.target.value)}
           >
-            ‹
-          </button>
-          <input
-            type="date"
+            {monthOptions.map((v) => (
+              <option key={v} value={v}>
+                {monthLabel(v)}
+                {v === ym && isLocked ? " 🔒" : ""}
+              </option>
+            ))}
+          </select>
+          <select
+            className="gf-date-select is-day"
+            aria-label="날짜"
             value={selectedDate}
-            onChange={(e) => {
-              if (!e.target.value) return;
-              const d = new Date(e.target.value);
-              if (isNaN(d.getTime())) return;
-              setSelectedDate(e.target.value);
-              setYear(d.getFullYear());
-              setMonth(d.getMonth() + 1);
-            }}
-            style={{
-              border: "1px solid #e0e0e0",
-              borderRadius: "6px",
-              padding: "4px 8px",
-              fontSize: "13px",
-            }}
-          />
-          <span style={{ fontSize: "13px", fontWeight: 600, color: "#555" }}>
-            {weekdayOf(selectedDate)}
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              const d = new Date(selectedDate);
-              d.setDate(d.getDate() + 1);
-              const nd = toDateStr(d);
-              setSelectedDate(nd);
-              setYear(d.getFullYear());
-              setMonth(d.getMonth() + 1);
-            }}
-            style={{
-              background: "none",
-              border: "1px solid #e0e0e0",
-              borderRadius: "6px",
-              padding: "4px 10px",
-              cursor: "pointer",
-              fontSize: "14px",
-            }}
+            onChange={(e) => setSelectedDate(e.target.value)}
           >
-            ›
-          </button>
+            {dayOptions.map((d) => (
+              <option key={d} value={d}>
+                {selM}월 {parseInt(d.slice(8), 10)}일 ({weekdayOf(d)})
+                {d === toDateStr(new Date()) ? " 오늘" : ""}
+                {enteredDays.has(d) ? " ●" : ""}
+                {isLocked ? " 🔒" : ""}
+              </option>
+            ))}
+          </select>
         </div>
       )}
       {selectedGuide && (
@@ -1431,32 +1431,16 @@ export default function GuideAdminContent() {
                       >
                         <div className="field">
                           <label>현금 총액</label>
-                          <input
-                            type="number"
-                            {...wholeNumberProps}
-                            placeholder="금액"
+                          <MoneyInput
                             value={incomeForm.cashAmount || ""}
-                            onChange={(e) =>
-                              setIncomeForm((f) => ({
-                                ...f,
-                                cashAmount: e.target.value,
-                              }))
-                            }
+                            onChange={(v) => setIncomeForm((f) => ({ ...f, cashAmount: v }))}
                           />
                         </div>
                         <div className="field">
                           <label>카드 총액</label>
-                          <input
-                            type="number"
-                            {...wholeNumberProps}
-                            placeholder="금액"
+                          <MoneyInput
                             value={incomeForm.cardAmount || ""}
-                            onChange={(e) =>
-                              setIncomeForm((f) => ({
-                                ...f,
-                                cardAmount: e.target.value,
-                              }))
-                            }
+                            onChange={(v) => setIncomeForm((f) => ({ ...f, cardAmount: v }))}
                           />
                         </div>
                       </div>
@@ -1648,16 +1632,9 @@ export default function GuideAdminContent() {
                         >
                           <div className="field">
                             <label>{isPrivateIncome ? "금액 (총액)" : "금액 (1인)"}</label>
-                            <input
-                              type="number"
-                              {...wholeNumberProps}
+                            <MoneyInput
                               value={incomeForm.amount || ""}
-                              onChange={(e) =>
-                                setIncomeForm((f) => ({
-                                  ...f,
-                                  amount: e.target.value,
-                                }))
-                              }
+                              onChange={(v) => setIncomeForm((f) => ({ ...f, amount: v }))}
                             />
                           </div>
                           <div className="field">
@@ -1688,17 +1665,9 @@ export default function GuideAdminContent() {
                             >
                               <div className="field">
                                 <label>아이 금액(1인)</label>
-                                <input
-                                  type="number"
-                                  {...wholeNumberProps}
-                                  placeholder="금액"
+                                <MoneyInput
                                   value={incomeForm.childAmount || ""}
-                                  onChange={(e) =>
-                                    setIncomeForm((f) => ({
-                                      ...f,
-                                      childAmount: e.target.value,
-                                    }))
-                                  }
+                                  onChange={(v) => setIncomeForm((f) => ({ ...f, childAmount: v }))}
                                 />
                               </div>
                               <div className="field">
@@ -1972,16 +1941,9 @@ export default function GuideAdminContent() {
                     {!isBookExpense(expenseForm.expenseType) && (
                     <div className="field">
                       <label>{expenseAmountLabel(expenseForm.expenseType)}</label>
-                      <input
-                        type="number"
-                        {...wholeNumberProps}
+                      <MoneyInput
                         value={expenseForm.amount || ""}
-                        onChange={(e) =>
-                          setExpenseForm({
-                            ...expenseForm,
-                            amount: e.target.value,
-                          })
-                        }
+                        onChange={(v) => setExpenseForm((f) => ({ ...f, amount: v }))}
                       />
                     </div>
                     )}
@@ -2048,16 +2010,9 @@ export default function GuideAdminContent() {
                   </div>
                   <div className="field">
                     <label>금액</label>
-                    <input
-                      type="number"
-                      {...wholeNumberProps}
+                    <MoneyInput
                       value={dailyFeeForm.amount || ""}
-                      onChange={(e) =>
-                        setDailyFeeForm({
-                          ...dailyFeeForm,
-                          amount: e.target.value,
-                        })
-                      }
+                      onChange={(v) => setDailyFeeForm((f) => ({ ...f, amount: v }))}
                     />
                   </div>
                   {error && <p className="field-error">⚠ {error}</p>}
