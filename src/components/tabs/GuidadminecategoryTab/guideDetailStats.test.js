@@ -135,3 +135,43 @@ test("미니 달력 색: 수입 / 지출 · 일비만 / 없음 / 앞날", () => 
   expect(dayStatus(kim, "2026-11-10", "2026-11-17")).toBe("none");
   expect(dayStatus(kim, "2026-11-20", "2026-11-17")).toBe("future");
 });
+
+describe("📋 장부 (1일 ~ 말일)", () => {
+  const { ledgerRows, ledgerSum } = require("./guideDetailStats");
+  const part = {
+    incomes: [
+      { id: 1, date: "2026-11-01", cashIn: 28000, cardIn: 0, options: [] },
+      // 인삼 옵션 20,000 은 cashIn 에 안 들어 있음 → 장부에도 안 나옴
+      { id: 2, date: "2026-11-03", cashIn: 170000, cardIn: 475000,
+        options: [{ optionName: "인삼", cashAmount: 20000, cardAmount: 0 }] },
+    ],
+    expenses: [
+      { id: 1, date: "2026-11-01", paymentType: "현금", totalAmount: 8000 },
+      { id: 2, date: "2026-11-01", paymentType: "법인카드", totalAmount: 50000 }, // 카드 지출은 안 뺌
+      { id: 3, date: "2026-11-08", paymentType: "현금", totalAmount: 13000 },
+    ],
+    dailyFees: [
+      { id: 1, date: "2026-11-01", amount: 270000 },
+      { id: 2, date: "2026-11-27", amount: 75000 },
+    ],
+  };
+  const rows = ledgerRows(part, 2026, 11);
+
+  test("말일까지 한 줄씩, 기록 없는 날은 has=false", () => {
+    expect(rows).toHaveLength(30);
+    expect(rows[1]).toMatchObject({ day: 2, has: false, hasMoney: false });
+    expect(rows[26]).toMatchObject({ day: 27, has: true, hasMoney: false, fee: 75000 });
+  });
+
+  test("Total = 현금 + 카드 − 현금 지출 · 현금정산액 = 현금 − 현금 지출", () => {
+    expect(rows[0]).toMatchObject({ cash: 28000, exp: 8000, total: 20000, cashNet: 20000, fee: 270000 });
+    expect(rows[2]).toMatchObject({ cash: 170000, card: 475000, total: 645000, cashNet: 170000 });
+    expect(rows[7]).toMatchObject({ exp: 13000, total: -13000, cashNet: -13000 });
+  });
+
+  test("합계 줄", () => {
+    expect(ledgerSum(rows)).toEqual({
+      cash: 198000, card: 475000, exp: 21000, total: 652000, cashNet: 177000, fee: 345000,
+    });
+  });
+});

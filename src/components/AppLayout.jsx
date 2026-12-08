@@ -10,8 +10,7 @@ import RecordContent from "./tabs/RecordContent";
 import SettlementContent from "./tabs/SettlementContent";
 import GinsengContent from "./tabs/GinsengContent";
 import GuideAdminContent from "./tabs/GuideAdminContent";
-import GuideAdminStatsTab from "./tabs/GuidadminecategoryTab/GuideAdminStatsTab";
-import GuideDetailStatsTab from "./tabs/GuidadminecategoryTab/GuideDetailStatsTab";
+import GuideStatsHub from "./tabs/GuidadminecategoryTab/GuideStatsHub";
 import SalesAdminContent from "./tabs/salesAdmincomponent/SalesAdminContent";
 import SalesAdminStatsTab from "./tabs/salesAdmincomponent/SalesAdminStatsTab";
 import SalesContent from "./tabs/salesAdmincomponent/SalesContent";
@@ -31,7 +30,6 @@ const ALL_TABS = [
   { id: "ginseng", icon: "🌿", label: "인삼 매출" },
   { id: "guide-admin", icon: "📂", label: "가이드 정산관리" },
   { id: "guide-admin-stats", icon: "📊", label: "가이드 정산 통계" },
-  { id: "guide-detail-stats", icon: "🔎", label: "가이드 상세 통계" },
   { id: "sales-admin-stats", icon: "📈", label: "영업 정산 통계" },
   { id: "sales-admin", icon: "📊", label: "영업 정산관리" },
   { id: "guide-form", icon: "📝", label: "가이드 정산" },
@@ -40,6 +38,10 @@ const ALL_TABS = [
   { id: "requests", icon: "📢", label: "공지 · 요청" },
   { id: "dev", icon: "⚙️", label: "개발" },
 ];
+
+// 🔎 가이드 상세 통계는 📊 가이드 정산 통계로 합침 – 둘 중 하나라도 권한이 있으면 📊 를 봄
+const OLD_TAB = { "guide-detail-stats": "guide-admin-stats" };
+const normalizeTabs = (tabs) => [...new Set(tabs.map((t) => OLD_TAB[t] || t))];
 
 // 처음 열리는 탭 = 권한 있는 탭 중 메뉴 맨 위
 const firstTabOf = (tabs) => ALL_TABS.find((t) => tabs.includes(t.id))?.id || "";
@@ -50,6 +52,7 @@ const startTabOf = (tabs) => {
   let saved = "";
   try {
     saved = sessionStorage.getItem(ACTIVE_KEY) || "";
+    saved = OLD_TAB[saved] || saved;
   } catch {}
   return tabs.includes(saved) ? saved : firstTabOf(tabs);
 };
@@ -78,7 +81,7 @@ export default function AppLayout() {
   const loadPermissions = useCallback(async () => {
     try {
       const res = await fetchTabPermissions(role);
-      const tabs = res.data.allowedTabs || [];
+      const tabs = normalizeTabs(res.data.allowedTabs || []);
       sessionStorage.setItem("allowedTabs", JSON.stringify(tabs));
       setAllowedTabIds(tabs);
       setActive(startTabOf(tabs));
@@ -86,8 +89,8 @@ export default function AppLayout() {
       try {
         const stored = JSON.parse(sessionStorage.getItem("allowedTabs"));
         if (Array.isArray(stored) && stored.length > 0) {
-          setAllowedTabIds(stored);
-          setActive(startTabOf(stored));
+          setAllowedTabIds(normalizeTabs(stored));
+          setActive(startTabOf(normalizeTabs(stored)));
           return;
         }
       } catch {}
@@ -99,7 +102,6 @@ export default function AppLayout() {
           "ginseng",
           "guide-admin",
           "guide-admin-stats",
-          "guide-detail-stats",
           "sales-admin",
           "sales-admin-stats",
           "requests",
@@ -110,7 +112,6 @@ export default function AppLayout() {
           "ginseng",
           "guide-admin",
           "guide-admin-stats",
-          "guide-detail-stats",
           "sales-admin",
           "sales-admin-stats",
           "requests",
@@ -179,9 +180,7 @@ export default function AppLayout() {
       case "guide-admin":
         return <GuideAdminContent />;
       case "guide-admin-stats":
-        return <GuideAdminStatsTab />;
-      case "guide-detail-stats":
-        return <GuideDetailStatsTab />;
+        return <GuideStatsHub />;
       case "sales-admin":
         return <SalesAdminContent />;
       case "sales-admin-stats":

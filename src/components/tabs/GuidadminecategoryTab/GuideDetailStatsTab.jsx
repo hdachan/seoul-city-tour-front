@@ -1,8 +1,8 @@
-// 🔎 가이드 상세 통계 (관리자, 조회만): 장부와 대조하는 화면
+// 👥 가이드별 (📊 가이드 정산 통계 안, 관리자 · 조회만): 장부와 대조하는 화면 (예전 🔎 가이드 상세 통계)
 // 장부 맞추는 순서대로
 //   ① 가이드 카드 (한 달 합계) → 누르면
-//   ② 그 가이드의 달력 (날마다 현금 · 카드 · 지출 · 토탈) → 날짜 누르면
-//   ③ 달력 아래에 그날 대표자 한 줄씩 (넣은 순서) + 지출 · 일비
+//   ② 그 가이드의 📋 장부 (엑셀 장부처럼 1일 ~ 말일 표) / 📅 달력 → 날짜 누르면
+//   ③ 아래에 그날 대표자 한 줄씩 (넣은 순서) + 지출 · 일비
 // 금액 기준은 세 단계 모두 같음 (달력 날짜를 다 더하면 ① 카드 금액)
 import { useEffect, useMemo, useState } from "react";
 import { fetchAdminDetailStats } from "../../../api/auth";
@@ -15,6 +15,8 @@ import {
   dayStatus,
   guideRows,
   headcountText,
+  ledgerRows,
+  ledgerSum,
   onlyDate,
   onlyGuide,
   optionGroups,
@@ -299,10 +301,64 @@ function DayDetail({ day, date, guideName, view, onView }) {
   );
 }
 
-export default function GuideDetailStatsTab() {
+// ② 📋 장부: 1일 ~ 말일 (기록 없는 날은 빈칸), 날짜 줄을 누르면 ③ 그날 상세
+function Ledger({ part, year, month, date, onPick }) {
+  const rows = ledgerRows(part, year, month);
+  const s = ledgerSum(rows);
+  const v = (n, show) => (show ? <span className={n < 0 ? "minus" : ""}>{n0(n)}</span> : "");
+  const z = (n) => (n ? n0(n) : "");
+  return (
+    <div className="gds-ledger-wrap">
+      <table className="gds-ledger">
+        <thead>
+          <tr>
+            <th>날짜</th>
+            <th>현금</th>
+            <th>카드</th>
+            <th>지출</th>
+            <th>Total</th>
+            <th>현금정산액</th>
+            <th>일비</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr
+              key={r.date}
+              className={`${r.has ? "has" : "off"} ${r.date === date ? "selected" : ""}`}
+              onClick={() => r.has && onPick(r.date === date ? null : r.date)}
+            >
+              <td className={r.weekday === 0 ? "sun" : r.weekday === 6 ? "sat" : ""}>
+                {r.day} <span className="gds-wd">{WEEKDAYS[r.weekday]}</span>
+              </td>
+              <td>{z(r.cash)}</td>
+              <td>{z(r.card)}</td>
+              <td>{z(r.exp)}</td>
+              <td>{v(r.total, r.hasMoney)}</td>
+              <td>{v(r.cashNet, r.hasMoney)}</td>
+              <td className="is-fee-col">{z(r.fee)}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td>합계</td>
+            <td>{n0(s.cash)}</td>
+            <td>{n0(s.card)}</td>
+            <td>{n0(s.exp)}</td>
+            <td>{v(s.total, true)}</td>
+            <td>{v(s.cashNet, true)}</td>
+            <td className="is-fee-col">{n0(s.fee)}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  );
+}
+
+export default function GuideDetailStatsTab({ year, month }) {
   const now = new Date();
-  const [year, setYear] = useState(now.getFullYear());
-  const [month, setMonth] = useState(now.getMonth() + 1);
+  const [mode, setMode] = useState("ledger"); // ② 📋 장부 / 📅 달력 (가이드를 바꿔도 유지)
   const [data, setData] = useState({ guides: [], incomes: [], expenses: [], dailyFees: [] });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -342,33 +398,16 @@ export default function GuideDetailStatsTab() {
     setDate(r.date);
     setQ("");
   };
-  const changeYM = (setter) => (e) => {
-    setter(Number(e.target.value));
-    goMonth();
-  };
+  // 년 · 월을 바꾸면 가이드 목록으로
+  useEffect(goMonth, [year, month]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const years = [now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1];
   const pad = (n) => String(n).padStart(2, "0");
   const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 
   return (
     <div className="gds">
-      {/* 년월 · 검색 */}
+      {/* 검색 (년 · 월은 위 📊 가이드 정산 통계에서) */}
       <div className="gds-top">
-        <select value={year} onChange={changeYM(setYear)} aria-label="년">
-          {years.map((y) => (
-            <option key={y} value={y}>
-              {y}년
-            </option>
-          ))}
-        </select>
-        <select value={month} onChange={changeYM(setMonth)} aria-label="월">
-          {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
-            <option key={m} value={m}>
-              {m}월
-            </option>
-          ))}
-        </select>
         <input
           type="search"
           placeholder="🔍 대표자 이름 · 비고로 찾기"
@@ -480,7 +519,31 @@ export default function GuideDetailStatsTab() {
           <div className="gds-box">
             <SumChips t={totals(part)} />
           </div>
+          <div className="gds-modes" role="tablist" aria-label="보기">
+            {[
+              ["ledger", "📋 장부"],
+              ["calendar", "📅 달력"],
+            ].map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={mode === k}
+                className={`gds-view ${mode === k ? "on" : ""}`}
+                onClick={() => setMode(k)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <p className="gds-help">② 장부와 금액이 다른 날짜를 누르면 아래에 대표자별로 나와요.</p>
+          {mode === "ledger" && <Ledger part={part} year={year} month={month} date={date} onPick={setDate} />}
+          {mode === "ledger" && (
+            <p className="gds-note">
+              현금 · 카드 = 인삼 · 책 옵션 빼고 · 지출 = 현금 지출만 · Total = 현금 + 카드 − 지출 · 현금정산액 = 현금 − 지출
+            </p>
+          )}
+          {mode === "calendar" && (
           <div className="gds-cal-wrap">
             <table className="gds-cal">
               <thead>
@@ -550,9 +613,12 @@ export default function GuideDetailStatsTab() {
               </tbody>
             </table>
           </div>
+          )}
+          {mode === "calendar" && (
           <p className="gds-note">
             현금 · 카드 = 투어 금액만 · 옵션현금 / 옵션카드 = 그날 옵션 (있는 날만) · 지출 = 현금 지출 · 토탈 = 현금 − 지출
           </p>
+          )}
 
           {/* ③ 그날 상세 */}
           {date && <DayDetail day={onlyDate(part, date)} date={date} guideName={guide.name} view={view} onView={setView} />}

@@ -136,3 +136,37 @@ export function dayStatus(part, date, today) {
   if (part.expenses.some((r) => r.date === date) || part.dailyFees.some((r) => r.date === date)) return "other";
   return today && date > today ? "future" : "none";
 }
+
+// 📋 장부 (엑셀 장부와 같은 모양): 1일 ~ 말일 한 줄씩, 기록 없는 날은 has=false (화면에선 빈칸)
+//  현금 · 카드 = 인삼 · 책 옵션 빼고 · 지출 = 현금 지출만
+//  Total = 현금 + 카드 − 지출 · 현금정산액 = 현금 − 지출
+export function ledgerRows(part, year, month) {
+  const days = new Date(year, month, 0).getDate();
+  const rows = [];
+  for (let d = 1; d <= days; d++) {
+    const date = `${year}-${String(month).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    const day = onlyDate(part, date);
+    const t = totals(day);
+    const hasMoney = day.incomes.length + day.expenses.length > 0;
+    rows.push({
+      day: d,
+      date,
+      weekday: new Date(year, month - 1, d).getDay(),
+      has: hasMoney || day.dailyFees.length > 0,
+      hasMoney,
+      cash: t.cash,
+      card: t.card,
+      exp: t.expCash,
+      total: t.cash + t.card - t.expCash,
+      cashNet: t.net,
+      fee: t.dailyFee,
+    });
+  }
+  return rows;
+}
+
+// 장부 맨 아래 합계 줄
+export function ledgerSum(rows) {
+  const s = (k) => rows.reduce((a, r) => a + r[k], 0);
+  return { cash: s("cash"), card: s("card"), exp: s("exp"), total: s("total"), cashNet: s("cashNet"), fee: s("fee") };
+}

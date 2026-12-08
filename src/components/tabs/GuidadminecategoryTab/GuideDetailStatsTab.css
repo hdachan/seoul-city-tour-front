@@ -144,3 +144,28 @@
 .gds-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: #6b7280; margin: -4px 0 10px; }
 .gds-legend > span { display: inline-flex; align-items: center; gap: 5px; }
 .gds-legend i.gds-mini-d { display: inline-block; width: 14px; height: 14px; }
+
+/* ② 📋 장부 / 📅 달력 고르기 */
+.gds-modes { display: flex; gap: 6px; margin: 12px 0 4px; }
+
+/* ② 📋 장부: 엑셀 장부처럼 1일 ~ 말일 */
+.gds-ledger-wrap { background: #fff; border-radius: 12px; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.08); overflow-x: auto; }
+.gds-ledger { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.gds-ledger th { position: sticky; top: 0; background: #f9fafb; color: #6b7280; font-size: 12px; font-weight: 700; padding: 9px 10px; text-align: right; border-bottom: 2px solid #e5e7eb; }
+.gds-ledger td { padding: 6px 10px; text-align: right; border-bottom: 1px solid #f3f4f6; color: #111827; }
+.gds-ledger th:first-child, .gds-ledger td:first-child { text-align: left; width: 64px; }
+.gds-ledger .gds-wd { font-size: 11px; color: #9ca3af; margin-left: 2px; }
+.gds-ledger td.sun, .gds-ledger td.sun .gds-wd { color: #e53e3e; }
+.gds-ledger td.sat, .gds-ledger td.sat .gds-wd { color: #1557b0; }
+.gds-ledger tr.has { cursor: pointer; }
+.gds-ledger tr.has:hover td { background: #f5f8ff; }
+.gds-ledger tr.selected td { background: #e8f0fe; }
+.gds-ledger .is-fee-col { background: #fafafa; border-left: 1px solid #eef0f3; }
+.gds-ledger tr.has:hover td.is-fee-col { background: #f5f8ff; }
+.gds-ledger tr.selected td.is-fee-col { background: #e8f0fe; }
+.gds-ledger tfoot td { font-weight: 700; background: #eef4ff; border-top: 2px solid #c7d7f5; color: #1e3a8a; }
+.gds-ledger tfoot td.is-fee-col { background: #eef4ff; }
+@media (max-width: 768px) {
+  .gds-ledger { font-size: 12px; }
+  .gds-ledger th, .gds-ledger td { padding: 6px 7px; }
+}
