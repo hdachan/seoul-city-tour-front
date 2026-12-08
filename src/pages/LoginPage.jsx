@@ -74,11 +74,8 @@ function LoginPage() {
     <div className="login-wrapper">
       <div className="login-box">
         <div className="login-logo">
-          <span className="logo-icon">🗺</span>
-          <div>
-            <p className="logo-company">Seoul City Tour</p>
-            <p className="logo-sub">관리 시스템</p>
-          </div>
+          <img className="logo-img" src={`${process.env.PUBLIC_URL}/logo-full.png`} alt="Seoul City Tour" />
+          <p className="logo-sub">관리 시스템</p>
         </div>
         <div className="divider" />
         <form onSubmit={handleLogin} className="login-form">

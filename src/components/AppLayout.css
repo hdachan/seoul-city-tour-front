@@ -38,15 +38,10 @@
   gap: 8px;
 }
 
-.al-logo {
-  font-size: 18px;
-}
-
-.al-brand {
-  font-size: 14px;
-  font-weight: 700;
-  color: #1a1a2e;
-  letter-spacing: -0.3px;
+.al-logo-img {
+  display: block;
+  height: 30px;
+  width: auto;
 }
 
 .al-header-right {
@@ -588,8 +583,8 @@
   }
 
   /* 헤더 */
-  .al-brand {
-    font-size: 13px;
+  .al-logo-img {
+    height: 24px;
   }
   .al-username {
     display: none;

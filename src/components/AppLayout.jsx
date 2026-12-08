@@ -223,8 +223,7 @@ export default function AppLayout() {
       {/* 헤더 */}
       <header className="al-header">
         <div className="al-header-left">
-          <span className="al-logo">🗺</span>
-          <span className="al-brand">서울시티투어</span>
+          <img className="al-logo-img" src={`${process.env.PUBLIC_URL}/logo-full.png`} alt="Seoul City Tour" />
         </div>
         <div className="al-header-right">
           {/* 받은 📢 공지 · ✉️ 요청 (팝업 + 공지함 · 남은 요청 버튼) */}
