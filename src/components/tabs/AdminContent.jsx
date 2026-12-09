@@ -27,6 +27,13 @@ const getRoleMeta = (roleKey, allRoles) => {
 const ALLOWED_ROLES = ["ROLE_ADMIN", "ROLE_DEV"];
 // 관리자 · 개발자 계정은 개발자만 보고 만들고 고침 (예: 사장님 관리자 계정)
 const PRIVILEGED = ["ROLE_ADMIN", "ROLE_DEV"];
+const hasAdminTab = () => {
+  try {
+    return (JSON.parse(sessionStorage.getItem("allowedTabs")) || []).includes("admin");
+  } catch {
+    return false;
+  }
+};
 // 화면 순서: 관리자 → 개발자 → 나머지
 const roleOrder = (roleKey) => {
   const i = PRIVILEGED.indexOf(roleKey);
@@ -35,7 +42,8 @@ const roleOrder = (roleKey) => {
 
 export default function AdminContent() {
   const currentRole = getRoleFromToken();
-  const isAllowed = ALLOWED_ROLES.includes(currentRole);
+  // 관리자 · 개발자 + 권한 설정에서 👥 계정 관리가 켜진 역할
+  const isAllowed = ALLOWED_ROLES.includes(currentRole) || hasAdminTab();
   const isDev = currentRole === "ROLE_DEV";
 
   const [users, setUsers] = useState([]);
