@@ -151,11 +151,11 @@ function IncomeList({ incomes }) {
               <div className="gds-item-sub">
                 {(i.options || []).map((o, k) => (
                   <span key={k} className="gds-opt">
-                    🎟 {optionLabel(o)}
+                    {optionLabel(o)}
                   </span>
                 ))}
                 {[i.note, i.memo].filter(Boolean).length > 0 && (
-                  <span className="gds-memo">📝 {[i.note, i.memo].filter(Boolean).join(" · ")}</span>
+                  <span className="gds-memo">비고 · {[i.note, i.memo].filter(Boolean).join(" · ")}</span>
                 )}
               </div>
             )}
@@ -174,7 +174,7 @@ function OptionList({ incomes }) {
       {groups.map((g) => (
         <div key={g.name} className="gds-group">
           <div className="gds-group-head">
-            <b>🎟 {g.name}</b>
+            <b>{g.name}</b>
             <span className="gds-meta">{g.count}건</span>
             <span className="gds-group-sum">
               {g.cash > 0 && <b className="is-cash">현금 {n0(g.cash)}</b>}
@@ -213,7 +213,7 @@ function ExpenseList({ expenses }) {
             <span className={`gds-pay ${e.paymentType === "현금" ? "is-cash" : "is-card"}`}>{e.paymentType}</span>
             <b className="gds-money is-exp">{won(e.totalAmount)}</b>
           </div>
-          {e.memo && <div className="gds-item-sub gds-memo">📝 {e.memo}</div>}
+          {e.memo && <div className="gds-item-sub gds-memo">비고 · {e.memo}</div>}
         </div>
       ))}
     </div>
@@ -247,7 +247,6 @@ function DayDetail({ day, date, guideName, view, onView }) {
     지출: `${day.expenses.length}건`,
     일비: `${day.dailyFees.length}건`,
   };
-  const icons = { 전체: "📋", 수입: "💰", 옵션: "🎟", 지출: "💸", 일비: "🧾" };
   // 보기별 합계 한 줄
   const sumLine = {
     수입: `현금 ${n0(t.cash)} · 카드 ${n0(t.card)}${t.wanbul ? ` · 완불 ${n0(t.wanbul)}` : ""}`,
@@ -259,19 +258,19 @@ function DayDetail({ day, date, guideName, view, onView }) {
   return (
     <div className="gds-box gds-detail">
       <div className="gds-detail-title">
-        📅 {dateLabel(date)} · {guideName}
+        {dateLabel(date)} · {guideName}
       </div>
-      <div className="gds-views">
+      <div className="gds-views gds-seg">
         {DAY_VIEWS.map((v) => (
           <button
             key={v}
             type="button"
             aria-pressed={view === v}
-            className={`gds-view ${view === v ? "on" : ""}`}
+            className={view === v ? "on" : ""}
             onClick={() => onView(v)}
           >
-            {icons[v]} {v}
-            {counts[v] && <span className="gds-view-count">{counts[v]}</span>}
+            {v}
+            {counts[v] && <span className="gds-seg-count">{counts[v]}</span>}
           </button>
         ))}
       </div>
@@ -280,20 +279,20 @@ function DayDetail({ day, date, guideName, view, onView }) {
 
       {show("수입") && (
         <>
-          {view === "전체" && <div className="gds-sub">💰 수입 {incomes.length}건 (넣은 순서)</div>}
+          {view === "전체" && <div className="gds-sub">수입 {incomes.length}건 (넣은 순서)</div>}
           <IncomeList incomes={incomes} />
         </>
       )}
       {view === "옵션" && <OptionList incomes={incomes} />}
       {show("지출") && (
         <>
-          {view === "전체" && <div className="gds-sub">💸 지출 {day.expenses.length}건</div>}
+          {view === "전체" && <div className="gds-sub">지출 {day.expenses.length}건</div>}
           <ExpenseList expenses={day.expenses} />
         </>
       )}
       {show("일비") && (
         <>
-          {view === "전체" && <div className="gds-sub">🧾 일비</div>}
+          {view === "전체" && <div className="gds-sub">일비</div>}
           <FeeList dailyFees={day.dailyFees} />
         </>
       )}
@@ -310,14 +309,18 @@ function Ledger({ part, year, month, date, onPick }) {
   return (
     <div className="gds-ledger-wrap">
       <table className="gds-ledger">
+        <colgroup>
+          <col className="c-date" />
+          <col span="6" />
+        </colgroup>
         <thead>
           <tr>
             <th>날짜</th>
             <th>현금</th>
             <th>카드</th>
             <th>지출</th>
-            <th>Total</th>
-            <th>현금정산액</th>
+            <th className="is-key">Total</th>
+            <th className="is-key">현금정산액</th>
             <th>일비</th>
           </tr>
         </thead>
@@ -325,17 +328,19 @@ function Ledger({ part, year, month, date, onPick }) {
           {rows.map((r) => (
             <tr
               key={r.date}
-              className={`${r.has ? "has" : "off"} ${r.date === date ? "selected" : ""}`}
+              className={`${r.has ? "has" : "off"} ${r.date === date ? "selected" : ""} ${
+                r.weekday === 0 ? "wk-sun" : r.weekday === 6 ? "wk-sat" : ""
+              }`}
               onClick={() => r.has && onPick(r.date === date ? null : r.date)}
             >
-              <td className={r.weekday === 0 ? "sun" : r.weekday === 6 ? "sat" : ""}>
+              <td>
                 {r.day} <span className="gds-wd">{WEEKDAYS[r.weekday]}</span>
               </td>
               <td>{z(r.cash)}</td>
               <td>{z(r.card)}</td>
               <td>{z(r.exp)}</td>
-              <td>{v(r.total, r.hasMoney)}</td>
-              <td>{v(r.cashNet, r.hasMoney)}</td>
+              <td className="is-key">{v(r.total, r.hasMoney)}</td>
+              <td className="is-key">{v(r.cashNet, r.hasMoney)}</td>
               <td className="is-fee-col">{z(r.fee)}</td>
             </tr>
           ))}
@@ -346,8 +351,8 @@ function Ledger({ part, year, month, date, onPick }) {
             <td>{n0(s.cash)}</td>
             <td>{n0(s.card)}</td>
             <td>{n0(s.exp)}</td>
-            <td>{v(s.total, true)}</td>
-            <td>{v(s.cashNet, true)}</td>
+            <td className="is-key">{v(s.total, true)}</td>
+            <td className="is-key">{v(s.cashNet, true)}</td>
             <td className="is-fee-col">{n0(s.fee)}</td>
           </tr>
         </tfoot>
@@ -410,7 +415,7 @@ export default function GuideDetailStatsTab({ year, month }) {
       <div className="gds-top">
         <input
           type="search"
-          placeholder="🔍 대표자 이름 · 비고로 찾기"
+          placeholder="대표자 이름 · 비고로 찾기"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           aria-label="검색"
@@ -428,7 +433,7 @@ export default function GuideDetailStatsTab({ year, month }) {
       {q.trim() && (
         <div className="gds-box">
           <div className="gds-sub" style={{ marginTop: 0 }}>
-            🔍 "{q.trim()}" 찾은 결과 {hits.incomes.length + hits.expenses.length}건 – 누르면 그 날짜로 가요
+            "{q.trim()}" 찾은 결과 {hits.incomes.length + hits.expenses.length}건 – 누르면 그 날짜로 가요
           </div>
           <div className="gds-hits">
             {hits.incomes.length + hits.expenses.length === 0 && <span className="zero">없음</span>}
@@ -450,7 +455,7 @@ export default function GuideDetailStatsTab({ year, month }) {
       {/* ① 가이드 카드 */}
       {!guide && (
         <>
-          <p className="gds-help">① 맞춰 볼 가이드를 누르세요.</p>
+          <p className="gds-help">맞춰 볼 가이드를 누르세요.</p>
           <MiniLegend />
           <div className="gds-cards">
             {gRows.map((r) => (
@@ -519,29 +524,42 @@ export default function GuideDetailStatsTab({ year, month }) {
           <div className="gds-box">
             <SumChips t={totals(part)} />
           </div>
-          <div className="gds-modes" role="tablist" aria-label="보기">
-            {[
-              ["ledger", "📋 장부"],
-              ["calendar", "📅 달력"],
-            ].map(([k, label]) => (
-              <button
-                key={k}
-                type="button"
-                role="tab"
-                aria-selected={mode === k}
-                className={`gds-view ${mode === k ? "on" : ""}`}
-                onClick={() => setMode(k)}
-              >
-                {label}
-              </button>
-            ))}
+          <div className="gds-modebar">
+            <div className="gds-seg" role="tablist" aria-label="보기">
+              {[
+                ["ledger", "장부"],
+                ["calendar", "달력"],
+              ].map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === k}
+                  className={mode === k ? "on" : ""}
+                  onClick={() => setMode(k)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <p className="gds-help">장부와 금액이 다른 날짜를 누르면 그날 대표자별 상세가 나와요.</p>
           </div>
-          <p className="gds-help">② 장부와 금액이 다른 날짜를 누르면 아래에 대표자별로 나와요.</p>
-          {mode === "ledger" && <Ledger part={part} year={year} month={month} date={date} onPick={setDate} />}
           {mode === "ledger" && (
-            <p className="gds-note">
-              현금 · 카드 = 인삼 · 책 옵션 빼고 · 지출 = 현금 지출만 · Total = 현금 + 카드 − 지출 · 현금정산액 = 현금 − 지출
-            </p>
+            <div className="gds-split is-split">
+              <div>
+                <Ledger part={part} year={year} month={month} date={date} onPick={setDate} />
+                <p className="gds-note">
+                  현금 · 카드 = 인삼 · 책 옵션 빼고 · 지출 = 현금 지출만
+                  <br />
+                  Total = 현금 + 카드 − 지출 · 현금정산액 = 현금 − 지출
+                </p>
+              </div>
+              {date ? (
+                <DayDetail day={onlyDate(part, date)} date={date} guideName={guide.name} view={view} onView={setView} />
+              ) : (
+                <div className="gds-pick-hint">왼쪽 장부에서 날짜를 누르면 여기에 그날 상세가 나와요.</div>
+              )}
+            </div>
           )}
           {mode === "calendar" && (
           <div className="gds-cal-wrap">
@@ -620,8 +638,8 @@ export default function GuideDetailStatsTab({ year, month }) {
           </p>
           )}
 
-          {/* ③ 그날 상세 */}
-          {date && <DayDetail day={onlyDate(part, date)} date={date} guideName={guide.name} view={view} onView={setView} />}
+          {/* ③ 그날 상세 (달력 보기일 때는 아래에) */}
+          {mode === "calendar" && date && <DayDetail day={onlyDate(part, date)} date={date} guideName={guide.name} view={view} onView={setView} />}
         </>
       )}
     </div>

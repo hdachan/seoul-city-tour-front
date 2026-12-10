@@ -1,171 +1,222 @@
-/* 🔎 가이드 상세 통계 */
-.gds { padding: 8px 0; }
+/* 📊 가이드 정산 통계 – 업무용 표 스타일 (각진 모서리 · 얇은 선 · 숫자 오른쪽 정렬) */
+.gds { padding: 4px 0; color: #1f2937; }
 .gds .zero { color: #c4c9d2; }
 
 .gds-top { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
 .gds select, .gds input[type="search"] {
-  padding: 8px 10px; border: 1px solid #d8dce3; border-radius: 8px; font-size: 14px; background: #fff; outline: none;
+  padding: 7px 10px; border: 1px solid #d1d5db; border-radius: 4px; font-size: 14px; background: #fff; outline: none;
 }
+.gds input[type="search"]:focus { border-color: #1557b0; }
 .gds input[type="search"] { flex: 1; min-width: 200px; max-width: 360px; }
 
-.gds-box { background: #fff; border: 1px solid #e8eaed; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
-.gds-help { font-size: 14px; color: #4b5563; font-weight: 600; margin: 4px 0 10px; }
-.gds-note { font-size: 12px; color: #9ca3af; margin: 6px 0 14px; }
-.gds-sub { font-size: 15px; font-weight: 700; color: #1a1a2e; margin: 18px 0 8px; }
-.gds-empty { padding: 12px; text-align: center; color: #9ca3af; font-size: 13px; background: #f9fafb; border-radius: 8px; }
+.gds-box { background: #fff; border: 1px solid #e5e7eb; border-radius: 6px; padding: 14px 16px; margin-bottom: 12px; }
+.gds-help { font-size: 13px; color: #6b7280; margin: 4px 0 10px; }
+.gds-note { font-size: 12px; color: #9ca3af; margin: 6px 0 14px; line-height: 1.6; }
+.gds-sub { font-size: 14px; font-weight: 700; color: #111827; margin: 18px 0 8px; padding-left: 8px; border-left: 3px solid #1557b0; }
+.gds-empty { padding: 12px; text-align: center; color: #9ca3af; font-size: 13px; background: #f9fafb; border: 1px dashed #e5e7eb; border-radius: 4px; }
 
-/* 금액 색 */
-.gds .is-cash { color: #059669; }
-.gds .is-card { color: #1e40af; }
-.gds .is-opt { color: #b45309; }
-.gds .is-wanbul { color: #854d0e; }
-.gds .is-exp { color: #e53e3e; }
-.gds .is-fee { color: #6b21a8; }
-.gds .minus { color: #e53e3e !important; }
+/* 금액 색 – 진하게 줄여서 */
+.gds .is-cash { color: #047857; }
+.gds .is-card { color: #1d4ed8; }
+.gds .is-opt { color: #92400e; }
+.gds .is-wanbul { color: #78350f; }
+.gds .is-exp { color: #b91c1c; }
+.gds .is-fee { color: #5b21b6; }
+.gds .minus { color: #dc2626 !important; }
 
-/* 합계 칸 */
-.gds-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.gds-chip { display: inline-flex; flex-direction: column; gap: 2px; padding: 8px 12px; background: #f8f9fb; border: 1px solid #eef0f3; border-radius: 10px; min-width: 100px; }
-.gds-chip > span { font-size: 12px; color: #6b7280; font-weight: 600; }
-.gds-chip > b { font-size: 15px; color: #111827; }
-.gds-chip.is-total { background: #f0fdf4; border-color: #bbf7d0; }
-.gds-chip.is-total > b { color: #059669; }
+/* 위쪽 탭 (가이드별 / 일비 · 3.3% / 옵션별) · 장부 / 달력 – 밑줄 탭 */
+.gds-tabs { display: flex; gap: 0; border-bottom: 1px solid #e5e7eb; }
+.gds-tab {
+  padding: 10px 16px; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px;
+  background: none; color: #6b7280; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.gds-tab:hover { color: #111827; }
+.gds-tab.on { color: #1557b0; border-bottom-color: #1557b0; }
+
+/* 작은 고르기 버튼 (장부 / 달력, 그날 상세 보기) – 붙은 네모 버튼 */
+.gds-seg { display: inline-flex; border: 1px solid #d1d5db; border-radius: 4px; overflow: hidden; }
+.gds-seg > button {
+  padding: 6px 14px; border: none; border-left: 1px solid #d1d5db; background: #fff; color: #4b5563;
+  font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+}
+.gds-seg > button:first-child { border-left: none; }
+.gds-seg > button:hover { background: #f3f4f6; }
+.gds-seg > button.on { background: #1557b0; color: #fff; }
+.gds-seg-count { font-size: 11px; color: #9ca3af; font-weight: 500; }
+.gds-seg > button.on .gds-seg-count { color: rgba(255, 255, 255, 0.8); }
+
+/* 합계 줄 – 칸을 선으로 나눈 한 줄 */
+.gds-chips { display: flex; flex-wrap: wrap; border: 1px solid #e5e7eb; border-radius: 4px; overflow: hidden; background: #fff; }
+.gds-chip { display: flex; flex-direction: column; gap: 3px; padding: 9px 14px; border-right: 1px solid #f0f1f3; min-width: 96px; flex: 1 1 auto; }
+.gds-chip:last-child { border-right: none; }
+.gds-chip > span { font-size: 11px; color: #6b7280; font-weight: 600; white-space: nowrap; }
+.gds-chip > b { font-size: 15px; color: #111827; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gds-chip.is-total { background: #f0f6ff; }
+.gds-chip.is-total > b { color: #1557b0; }
 
 /* ① 가이드 카드 */
-.gds-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.gds-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
 .gds-gcard {
-  text-align: left; background: #fff; border: 2px solid #e8eaed; border-radius: 14px; padding: 16px;
-  cursor: pointer; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05); font: inherit;
+  text-align: left; background: #fff; border: 1px solid #e5e7eb; border-radius: 6px; padding: 14px 16px;
+  cursor: pointer; font: inherit;
 }
-.gds-gcard:hover { border-color: #1557b0; background: #f8fbff; }
+.gds-gcard:hover { border-color: #1557b0; box-shadow: 0 0 0 1px #1557b0; }
 .gds-gcard.is-empty { background: #fafafa; color: #9ca3af; }
-.gds-gname { font-size: 16px; font-weight: 700; color: #111827; margin-bottom: 4px; }
+.gds-gname { font-size: 15px; font-weight: 700; color: #111827; margin-bottom: 2px; }
 .gds-gcard.is-empty .gds-gname { color: #9ca3af; }
-.gds-gsub { font-size: 12px; color: #6b7280; margin-bottom: 10px; }
-.gds-gline { display: flex; justify-content: space-between; font-size: 14px; padding: 3px 0; }
+.gds-gsub { font-size: 12px; color: #6b7280; margin-bottom: 8px; }
+.gds-gline { display: flex; justify-content: space-between; font-size: 13px; padding: 3px 0; font-variant-numeric: tabular-nums; }
 .gds-gline span { color: #6b7280; }
-.gds-gline.is-total { border-top: 1px solid #eef0f3; margin-top: 4px; padding-top: 7px; font-size: 15px; }
-.gds-gline.is-total b { color: #059669; }
+.gds-gline.is-total { border-top: 1px solid #e5e7eb; margin-top: 4px; padding-top: 7px; font-size: 14px; }
+.gds-gline.is-total b { color: #1557b0; }
 
 /* ② 가이드 이름 줄 */
-.gds-guidebar { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; font-size: 18px; flex-wrap: wrap; }
+.gds-guidebar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+.gds-guidebar b { font-size: 17px; color: #111827; }
 .gds-back {
-  background: #eff6ff; border: 1px solid #bfdbfe; color: #1557b0; border-radius: 8px;
-  padding: 6px 12px; font-size: 14px; font-weight: 600; cursor: pointer;
+  background: #fff; border: 1px solid #d1d5db; color: #374151; border-radius: 4px;
+  padding: 6px 12px; font-size: 13px; font-weight: 600; cursor: pointer;
 }
+.gds-back:hover { background: #f3f4f6; }
+.gds-modebar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 4px 0 10px; }
+.gds-modebar .gds-help { margin: 0; }
+
+/* 장부 + 그날 상세 나란히 (넓은 화면) */
+.gds-split { display: block; }
+@media (min-width: 1100px) {
+  .gds-split.is-split { display: grid; grid-template-columns: minmax(0, 660px) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .gds-split.is-split .gds-detail { position: sticky; top: 12px; margin-top: 0; max-height: calc(100vh - 40px); overflow-y: auto; }
+}
+.gds-pick-hint {
+  border: 1px dashed #d1d5db; border-radius: 6px; padding: 40px 16px; text-align: center; color: #9ca3af; font-size: 13px;
+  display: none;
+}
+@media (min-width: 1100px) { .gds-split.is-split .gds-pick-hint { display: block; } }
 
 /* 달력 */
-.gds-cal-wrap { background: #fff; border: 1px solid #e8eaed; border-radius: 12px; padding: 8px; overflow-x: auto; }
+.gds-cal-wrap { background: #fff; border: 1px solid #e5e7eb; border-radius: 6px; overflow-x: auto; }
 .gds-cal { width: 100%; min-width: 700px; border-collapse: collapse; table-layout: fixed; }
-.gds-cal th { font-size: 13px; font-weight: 700; color: #6b7280; padding: 8px 0; }
-.gds-cal th.sun, .gds-dnum.sun { color: #e53e3e; }
-.gds-cal th.sat, .gds-dnum.sat { color: #1557b0; }
-.gds-cal td { border: 1px solid #eef0f3; vertical-align: top; height: 112px; padding: 6px 8px; }
+.gds-cal th { font-size: 12px; font-weight: 700; color: #6b7280; padding: 8px 0; background: #f9fafb; border-bottom: 1px solid #e5e7eb; }
+.gds-cal th.sun, .gds-dnum.sun { color: #dc2626; }
+.gds-cal th.sat, .gds-dnum.sat { color: #1d4ed8; }
+.gds-cal td { border: 1px solid #f0f1f3; vertical-align: top; height: 108px; padding: 6px 8px; }
 .gds-cal td.empty { background: #fafafa; }
 .gds-cal td.off { background: #fff; }
-.gds-cal td.has { cursor: pointer; background: #fbfdff; }
-.gds-cal td.has:hover { background: #eef4ff; }
-.gds-cal td.selected { outline: 3px solid #1557b0; outline-offset: -3px; background: #eef4ff; }
-.gds-dnum { font-size: 14px; font-weight: 700; color: #374151; display: flex; justify-content: space-between; align-items: center; }
-.gds-dcount { font-size: 11px; font-weight: 700; color: #fff; background: #1557b0; border-radius: 10px; padding: 1px 7px; }
+.gds-cal td.has { cursor: pointer; }
+.gds-cal td.has:hover { background: #f5f8ff; }
+.gds-cal td.selected { outline: 2px solid #1557b0; outline-offset: -2px; background: #eef4ff; }
+.gds-dnum { font-size: 13px; font-weight: 700; color: #374151; display: flex; justify-content: space-between; align-items: center; }
+.gds-dcount { font-size: 11px; font-weight: 600; color: #6b7280; }
 .gds-dlines { margin-top: 6px; display: flex; flex-direction: column; gap: 2px; }
 .gds-dlines > div { display: flex; justify-content: space-between; font-size: 12px; }
 .gds-dlines span { color: #9ca3af; }
 .gds-dlines b { font-weight: 600; font-variant-numeric: tabular-nums; }
-.gds-dlines .is-total { border-top: 1px dashed #e5e7eb; margin-top: 2px; padding-top: 2px; }
+.gds-dlines .is-total { border-top: 1px solid #e5e7eb; margin-top: 2px; padding-top: 2px; }
 .gds-dlines .is-total b { color: #111827; font-weight: 700; }
 
 /* ③ 그날 상세 */
-.gds-detail { margin-top: 4px; border: 2px solid #1557b0; }
-.gds-detail-title { font-size: 17px; font-weight: 700; color: #111827; margin-bottom: 10px; }
-.gds-list { display: flex; flex-direction: column; gap: 6px; }
-.gds-item { display: flex; gap: 10px; padding: 10px 12px; border: 1px solid #eef0f3; border-radius: 10px; background: #fff; }
+.gds-detail { margin-top: 12px; border: 1px solid #c7d7f5; border-top: 3px solid #1557b0; }
+.gds-detail-title { font-size: 16px; font-weight: 700; color: #111827; margin-bottom: 10px; }
+.gds-list { display: flex; flex-direction: column; border: 1px solid #e5e7eb; border-radius: 4px; overflow: hidden; }
+.gds-item { display: flex; gap: 10px; padding: 9px 12px; border-top: 1px solid #f0f1f3; background: #fff; }
+.gds-item:first-child { border-top: none; }
 .gds-item:hover { background: #f9fafb; }
-.gds-item.is-exp-row { flex-direction: column; gap: 4px; background: #fffafa; }
-.gds-no {
-  flex: 0 0 26px; height: 26px; border-radius: 50%; background: #f3f4f6; color: #6b7280;
-  font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center;
-}
+.gds-item.is-exp-row { flex-direction: column; gap: 4px; }
+.gds-no { flex: 0 0 22px; color: #9ca3af; font-size: 12px; font-weight: 700; padding-top: 2px; font-variant-numeric: tabular-nums; }
 .gds-item-body { flex: 1; min-width: 0; }
-.gds-item-main { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.gds-rep { font-size: 15px; color: #111827; }
-.gds-meta { font-size: 13px; color: #6b7280; }
-.gds-money { margin-left: auto; font-size: 15px; color: #111827; white-space: nowrap; }
-.gds-item-sub { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 5px; font-size: 12px; }
-.gds-opt { color: #b45309; background: #fffbeb; border-radius: 6px; padding: 2px 8px; }
+.gds-item-main { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; }
+.gds-rep { font-size: 14px; color: #111827; }
+.gds-meta { font-size: 12px; color: #6b7280; }
+.gds-money { margin-left: auto; font-size: 14px; color: #111827; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gds-item-sub { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; font-size: 12px; }
+.gds-opt { color: #92400e; }
 .gds-memo { color: #6b7280; }
 
-.gds-pay { display: inline-block; padding: 2px 9px; border-radius: 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
-.gds-pay.is-cash { background: #d1fae5; color: #065f46; }
-.gds-pay.is-card { background: #dbeafe; color: #1e40af; }
-.gds-pay.is-wanbul { background: #fef9c3; color: #854d0e; }
-.gds-pay.is-etc { background: #f3f4f6; color: #555; }
+.gds-pay { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 11px; font-weight: 600; white-space: nowrap; border: 1px solid transparent; }
+.gds-pay.is-cash { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+.gds-pay.is-card { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+.gds-pay.is-wanbul { background: #fffbeb; color: #78350f; border-color: #fde68a; }
+.gds-pay.is-etc { background: #f9fafb; color: #4b5563; border-color: #e5e7eb; }
 
 /* 검색 결과 */
-.gds-hits { display: flex; flex-direction: column; gap: 4px; max-height: 240px; overflow-y: auto; }
-.gds-hit { text-align: left; padding: 8px 10px; border: 1px solid #fde68a; border-radius: 8px; background: #fffbeb; font-size: 13px; cursor: pointer; }
-.gds-hit:hover { background: #fef3c7; }
+.gds-hits { display: flex; flex-direction: column; max-height: 240px; overflow-y: auto; border: 1px solid #e5e7eb; border-radius: 4px; }
+.gds-hit { text-align: left; padding: 8px 10px; border: none; border-top: 1px solid #f0f1f3; background: #fff; font-size: 13px; cursor: pointer; }
+.gds-hit:first-child { border-top: none; }
+.gds-hit:hover { background: #f5f8ff; }
 
-/* ③ 보기 버튼 (전체 / 수입 / 옵션 / 지출 / 일비) */
-.gds-views { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-.gds-view {
-  display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 20px;
-  border: 1.5px solid #d8dce3; background: #fff; color: #4b5563; font-size: 14px; font-weight: 600; cursor: pointer;
-}
-.gds-view:hover { border-color: #1557b0; }
-.gds-view.on { background: #1557b0; border-color: #1557b0; color: #fff; }
-.gds-view-count { font-size: 11px; padding: 1px 7px; border-radius: 10px; background: #f3f4f6; color: #6b7280; }
-.gds-view.on .gds-view-count { background: rgba(255, 255, 255, 0.25); color: #fff; }
-.gds-sumline { padding: 10px 14px; background: #f8f9fb; border: 1px solid #eef0f3; border-radius: 10px; font-size: 14px; font-weight: 700; color: #111827; margin-bottom: 10px; }
+/* ③ 보기 버튼 줄 */
+.gds-views { margin-bottom: 12px; }
+.gds-sumline { padding: 9px 12px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 4px; font-size: 13px; font-weight: 700; color: #111827; margin-bottom: 10px; font-variant-numeric: tabular-nums; }
 
-/* 🎟 옵션 보기: 옵션 이름별 묶음 */
-.gds-group { border: 1px solid #fde68a; border-radius: 10px; overflow: hidden; }
-.gds-group-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 9px 12px; background: #fffbeb; font-size: 15px; }
-.gds-group-sum { margin-left: auto; display: flex; gap: 12px; font-size: 14px; }
-.gds-group-row { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-top: 1px solid #fef3c7; font-size: 14px; }
-.gds-no.is-small { flex-basis: 22px; height: 22px; font-size: 11px; }
+/* 옵션 보기: 옵션 이름별 묶음 */
+.gds-group { border-top: 1px solid #e5e7eb; }
+.gds-group:first-child { border-top: none; }
+.gds-group-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; background: #f9fafb; font-size: 14px; }
+.gds-group-sum { margin-left: auto; display: flex; gap: 12px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.gds-group-row { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-top: 1px solid #f0f1f3; font-size: 13px; }
+.gds-no.is-small { flex-basis: 20px; padding-top: 0; }
 .gds-rep-sm { font-weight: 600; color: #111827; }
-.gds-money-sm { margin-left: auto; white-space: nowrap; color: #374151; }
+.gds-money-sm { margin-left: auto; white-space: nowrap; color: #374151; font-variant-numeric: tabular-nums; }
 
 /* ① 미니 달력 (입력 현황) */
-.gds-mini { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-top: 12px; padding-top: 10px; border-top: 1px solid #eef0f3; }
+.gds-mini { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #f0f1f3; }
 .gds-mini-w { font-size: 10px; color: #9ca3af; text-align: center; font-weight: 600; }
-.gds-mini-w.sun { color: #e53e3e; }
-.gds-mini-w.sat { color: #1557b0; }
+.gds-mini-w.sun { color: #dc2626; }
+.gds-mini-w.sat { color: #1d4ed8; }
 .gds-mini-d {
-  height: 22px; border-radius: 4px; font-size: 10px; font-weight: 700;
+  height: 20px; border-radius: 2px; font-size: 10px; font-weight: 600;
   display: flex; align-items: center; justify-content: center;
 }
-.gds-mini-d.is-income { background: #22c55e; color: #fff; }
-.gds-mini-d.is-other { background: #fde68a; color: #92400e; }
-.gds-mini-d.is-none { background: #f3f4f6; color: #9ca3af; box-shadow: inset 0 0 0 1px #e5e7eb; }
-.gds-mini-d.is-future { background: #fff; color: #d1d5db; border: 1px dashed #e5e7eb; }
-.gds-mini-d.is-today { outline: 2px solid #1557b0; outline-offset: 1px; }
+.gds-mini-d.is-income { background: #1557b0; color: #fff; }
+.gds-mini-d.is-other { background: #c7d7f5; color: #1e3a8a; }
+.gds-mini-d.is-none { background: #f3f4f6; color: #9ca3af; }
+.gds-mini-d.is-future { background: #fff; color: #d1d5db; }
+.gds-mini-d.is-today { outline: 2px solid #111827; outline-offset: 0; }
 .gds-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: #6b7280; margin: -4px 0 10px; }
 .gds-legend > span { display: inline-flex; align-items: center; gap: 5px; }
-.gds-legend i.gds-mini-d { display: inline-block; width: 14px; height: 14px; }
+.gds-legend i.gds-mini-d { display: inline-block; width: 12px; height: 12px; }
 
-/* ② 📋 장부 / 📅 달력 고르기 */
-.gds-modes { display: flex; gap: 6px; margin: 12px 0 4px; }
-
-/* ② 📋 장부: 엑셀 장부처럼 1일 ~ 말일 */
-.gds-ledger-wrap { background: #fff; border-radius: 12px; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.08); overflow-x: auto; }
-.gds-ledger { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
-.gds-ledger th { position: sticky; top: 0; background: #f9fafb; color: #6b7280; font-size: 12px; font-weight: 700; padding: 9px 10px; text-align: right; border-bottom: 2px solid #e5e7eb; }
-.gds-ledger td { padding: 6px 10px; text-align: right; border-bottom: 1px solid #f3f4f6; color: #111827; }
-.gds-ledger th:first-child, .gds-ledger td:first-child { text-align: left; width: 64px; }
-.gds-ledger .gds-wd { font-size: 11px; color: #9ca3af; margin-left: 2px; }
-.gds-ledger td.sun, .gds-ledger td.sun .gds-wd { color: #e53e3e; }
-.gds-ledger td.sat, .gds-ledger td.sat .gds-wd { color: #1557b0; }
+/* ② 장부: 엑셀처럼 – 칸 선 · 좁은 폭 · 숫자 오른쪽 */
+.gds-ledger-wrap { background: #fff; border: 1px solid #d1d5db; border-radius: 4px; overflow-x: auto; max-width: 660px; }
+.gds-ledger { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; table-layout: fixed; }
+.gds-ledger col.c-date { width: 62px; }
+.gds-ledger th {
+  position: sticky; top: 0; background: #f3f4f6; color: #374151; font-size: 12px; font-weight: 700;
+  padding: 7px 8px; text-align: right; border-bottom: 1px solid #d1d5db; border-left: 1px solid #e5e7eb; white-space: nowrap;
+}
+.gds-ledger td { padding: 5px 8px; text-align: right; border-bottom: 1px solid #eef0f2; border-left: 1px solid #eef0f2; color: #111827; white-space: nowrap; height: 18px; }
+.gds-ledger th:first-child, .gds-ledger td:first-child { text-align: left; border-left: none; }
+.gds-ledger .gds-wd { font-size: 11px; color: #9ca3af; margin-left: 3px; }
+.gds-ledger tr.wk-sun td:first-child, .gds-ledger tr.wk-sun td:first-child .gds-wd { color: #dc2626; }
+.gds-ledger tr.wk-sat td:first-child, .gds-ledger tr.wk-sat td:first-child .gds-wd { color: #1d4ed8; }
+.gds-ledger tr.wk-sun td, .gds-ledger tr.wk-sat td { background: #fcfcfd; }
 .gds-ledger tr.has { cursor: pointer; }
 .gds-ledger tr.has:hover td { background: #f5f8ff; }
 .gds-ledger tr.selected td { background: #e8f0fe; }
-.gds-ledger .is-fee-col { background: #fafafa; border-left: 1px solid #eef0f3; }
-.gds-ledger tr.has:hover td.is-fee-col { background: #f5f8ff; }
-.gds-ledger tr.selected td.is-fee-col { background: #e8f0fe; }
-.gds-ledger tfoot td { font-weight: 700; background: #eef4ff; border-top: 2px solid #c7d7f5; color: #1e3a8a; }
-.gds-ledger tfoot td.is-fee-col { background: #eef4ff; }
+.gds-ledger tr.selected td:first-child { box-shadow: inset 3px 0 0 #1557b0; }
+.gds-ledger .is-key { font-weight: 700; }
+.gds-ledger th.is-key { background: #e8eef8; color: #1e3a8a; }
+.gds-ledger .is-fee-col { border-left: 1px solid #d1d5db; }
+.gds-ledger tfoot td { font-weight: 700; background: #f3f4f6; border-top: 2px solid #9ca3af; border-bottom: none; color: #111827; }
 @media (max-width: 768px) {
-  .gds-ledger { font-size: 12px; }
-  .gds-ledger th, .gds-ledger td { padding: 6px 7px; }
+  .gds-ledger-wrap { max-width: none; }
+  .gds-ledger { font-size: 12px; min-width: 520px; }
+  .gds-ledger col.c-date { width: 54px; }
+  .gds-ledger th, .gds-ledger td { padding: 5px 6px; }
+  .gds-chip { min-width: 45%; border-bottom: 1px solid #f0f1f3; }
+  .gds-tab { padding: 9px 12px; font-size: 13px; }
 }
+
+/* 🧾 일비 · 3.3% · 🎟 옵션별 표 */
+.gds-table-wrap { background: #fff; border: 1px solid #d1d5db; border-radius: 4px; overflow-x: auto; }
+.gds-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.gds-table th {
+  background: #f3f4f6; color: #374151; font-size: 12px; font-weight: 700; padding: 9px 12px; text-align: right;
+  border-bottom: 1px solid #d1d5db; border-left: 1px solid #e5e7eb; white-space: nowrap;
+}
+.gds-table td { padding: 9px 12px; text-align: right; border-bottom: 1px solid #eef0f2; border-left: 1px solid #eef0f2; white-space: nowrap; }
+.gds-table th:first-child, .gds-table td:first-child { text-align: left; border-left: none; }
+.gds-table tbody tr:hover td { background: #f9fafb; }
+.gds-table tfoot td { font-weight: 700; background: #f3f4f6; border-top: 2px solid #9ca3af; border-bottom: none; }
+.gds-table .is-sub td { background: #fafafa; color: #6b7280; font-size: 12px; }
+.gds-table .is-sub td:first-child { padding-left: 28px; }

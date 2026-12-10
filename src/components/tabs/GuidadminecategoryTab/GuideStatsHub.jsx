@@ -1,22 +1,23 @@
 // 📊 가이드 정산 통계 (관리자, 조회만) – 예전 📊 정산 통계 + 🔎 상세 통계를 한 메뉴로
-//  👥 가이드별   : 가이드 카드 → 📋 장부 / 📅 달력 → 그날 상세 (GuideDetailStatsTab)
-//  🧾 일비 · 3.3% : 가이드별 일비 · 3.3% 신고액 · 실수령 · 투어비용 (GuideAdminStatsTab part="fee")
-//  🎟 옵션별     : 그 달 옵션 합계 (GuideAdminStatsTab part="option")
+//  가이드별      : 가이드 카드 → 장부 / 달력 → 그날 상세 (GuideDetailStatsTab)
+//  일비 · 3.3%   : 가이드별 일비 · 3.3% 신고액 · 실수령 · 투어비용 (GuideAdminStatsTab part="fee")
+//  옵션별        : 그 달 옵션 합계 (GuideAdminStatsTab part="option")
 //  년 · 월은 세 탭이 같이 씀
 import { useState } from "react";
 import GuideDetailStatsTab from "./GuideDetailStatsTab";
 import GuideAdminStatsTab from "./GuideAdminStatsTab";
+import "./GuideDetailStatsTab.css";
 
 const PARTS = [
-  ["guides", "👥 가이드별"],
-  ["fee", "🧾 일비 · 3.3%"],
-  ["option", "🎟 옵션별"],
+  ["guides", "가이드별"],
+  ["fee", "일비 · 3.3%"],
+  ["option", "옵션별"],
 ];
 
 const selectStyle = {
   padding: "6px 10px",
-  border: "1px solid #e0e0e0",
-  borderRadius: "8px",
+  border: "1px solid #d1d5db",
+  borderRadius: "4px",
   fontSize: "13px",
   background: "#fff",
 };
@@ -30,22 +31,22 @@ export default function GuideStatsHub() {
 
   return (
     <div>
-      <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", marginBottom: "12px" }}>
-        <div className="gds-modes" role="tablist" aria-label="가이드 정산 통계" style={{ margin: 0, flexWrap: "wrap" }}>
+      <div className="gds-tabs" style={{ alignItems: "center", flexWrap: "wrap", marginBottom: "14px" }}>
+        <div role="tablist" aria-label="가이드 정산 통계" style={{ display: "flex" }}>
           {PARTS.map(([k, label]) => (
             <button
               key={k}
               type="button"
               role="tab"
               aria-selected={part === k}
-              className={`gds-view ${part === k ? "on" : ""}`}
+              className={`gds-tab ${part === k ? "on" : ""}`}
               onClick={() => setPart(k)}
             >
               {label}
             </button>
           ))}
         </div>
-        <div style={{ display: "flex", gap: "8px", marginLeft: "auto" }}>
+        <div style={{ display: "flex", gap: "6px", marginLeft: "auto", padding: "4px 0" }}>
           <select value={year} onChange={(e) => setYear(Number(e.target.value))} aria-label="년" style={selectStyle}>
             {years.map((y) => (
               <option key={y} value={y}>
