@@ -18,7 +18,12 @@ import {
   saveSettlement,
   fetchYearlySettlement,
   updatePlatform,
+  saveSettlementStatus,
 } from "../../api/auth";
+import MoneyInput from "./MoneyInput";
+
+// 국적 고르기 칸에 뜨는 보기 (직접 적어도 됨)
+const COUNTRIES = ["한국", "일본", "중국", "대만", "홍콩", "미국", "싱가포르", "태국", "베트남", "필리핀", "말레이시아", "인도네시아"];
 
 const PIE_COLORS = [
   "#1d4ed8",
@@ -49,7 +54,7 @@ export default function SettlementContent() {
   const [success, setSuccess] = useState("");
   const [showModal, setShowModal] = useState(false);
   const [editTarget, setEditTarget] = useState(null);
-  const [formData, setFormData] = useState({ name: "", region: "국내" });
+  const [formData, setFormData] = useState({ name: "", region: "국내", country: "" });
 
   const years = Array.from({ length: 5 }, (_, i) => now.getFullYear() - 2 + i);
   const months = Array.from({ length: 12 }, (_, i) => i + 1);
@@ -80,7 +85,19 @@ export default function SettlementContent() {
 
   const startEdit = (row) => {
     setEditingId(row.platformId);
-    setEditValues({ amount: row.amount || "", memo: row.memo || "" });
+    setEditValues({ amount: row.amount ? String(row.amount) : "", memo: row.memo || "" });
+  };
+
+  // 인보이스 · 결제 여부 – 누르면 바로 저장 (금액 수정 안 눌러도 됨)
+  const toggleStatus = async (row, field) => {
+    const next = !row[field];
+    setRows((rs) => rs.map((x) => (x.platformId === row.platformId ? { ...x, [field]: next } : x)));
+    try {
+      await saveSettlementStatus(row.platformId, year, month, field, next);
+    } catch (err) {
+      setRows((rs) => rs.map((x) => (x.platformId === row.platformId ? { ...x, [field]: !next } : x)));
+      setError(err.response?.data?.error || "저장 실패");
+    }
   };
   const handleSave = async (row) => {
     setSaving(true);
@@ -105,12 +122,12 @@ export default function SettlementContent() {
   };
 
   const openAdd = () => {
-    setFormData({ name: "", region: "국내" });
+    setFormData({ name: "", region: "국내", country: "" });
     setEditTarget(null);
     setShowModal(true);
   };
   const openEdit = (p) => {
-    setFormData({ name: p.name, region: p.region || "국내" });
+    setFormData({ name: p.name, region: p.region || "국내", country: p.country || "" });
     setEditTarget(p);
     setShowModal(true);
   };
@@ -122,7 +139,7 @@ export default function SettlementContent() {
         await updatePlatform(editTarget.id, formData);
         setSuccess("수정되었습니다.");
       } else {
-        await addPlatform(formData.name, formData.region, "");
+        await addPlatform(formData.name, formData.region, "", formData.country);
         setSuccess("추가되었습니다.");
       }
       setShowModal(false);
@@ -331,6 +348,18 @@ export default function SettlementContent() {
               <span style={{ fontSize: "12px", color: "#888" }}>
                 {rows.filter((r) => r.hasData).length}/{rows.length}개 입력됨
               </span>
+              {rows.length > 0 && (
+                <span style={{ fontSize: "12px", color: "#888", marginLeft: "auto" }}>
+                  인보이스 미발행{" "}
+                  <b style={{ color: rows.some((r) => !r.invoiceIssued) ? "#b45309" : "#059669" }}>
+                    {rows.filter((r) => !r.invoiceIssued).length}곳
+                  </b>{" "}
+                  · 미결제{" "}
+                  <b style={{ color: rows.some((r) => !r.paid) ? "#b91c1c" : "#059669" }}>
+                    {rows.filter((r) => !r.paid).length}곳
+                  </b>
+                </span>
+              )}
             </div>
             {totalAmount > 0 && (
               <div
@@ -388,8 +417,10 @@ export default function SettlementContent() {
                     }}
                   >
                     <th style={thStyle}>업체명</th>
-                    <th style={thStyle}>지역</th>
+                    <th style={thStyle}>지역 · 국적</th>
                     <th style={{ ...thStyle, width: "180px" }}>금액</th>
+                    <th style={{ ...thStyle, width: "92px" }}>인보이스</th>
+                    <th style={{ ...thStyle, width: "92px" }}>결제</th>
                     <th style={thStyle}>비고</th>
                     <th style={{ ...thStyle, width: "100px" }}></th>
                   </tr>
@@ -398,7 +429,7 @@ export default function SettlementContent() {
                   {rows.length === 0 ? (
                     <tr>
                       <td
-                        colSpan={5}
+                        colSpan={7}
                         style={{
                           textAlign: "center",
                           padding: "3rem",
@@ -448,28 +479,14 @@ export default function SettlementContent() {
                             >
                               {r.region}
                             </span>
+                            {r.country && <span style={countryStyle}>{r.country}</span>}
                           </td>
                           <td style={tdStyle}>
                             {isEditing ? (
-                              <input
-                                type="number"
+                              <MoneyInput
                                 value={editValues.amount}
-                                onChange={(e) =>
-                                  setEditValues((v) => ({
-                                    ...v,
-                                    amount: e.target.value,
-                                  }))
-                                }
-                                style={{
-                                  width: "100%",
-                                  padding: "6px 10px",
-                                  border: "1.5px solid #1d4ed8",
-                                  borderRadius: "7px",
-                                  fontSize: "13px",
-                                  outline: "none",
-                                  textAlign: "right",
-                                }}
-                                autoFocus
+                                ariaLabel={`${r.name} 금액`}
+                                onChange={(amount) => setEditValues((v) => ({ ...v, amount }))}
                               />
                             ) : (
                               <span
@@ -481,6 +498,28 @@ export default function SettlementContent() {
                                 {r.amount ? fmt(r.amount) : "미입력"}
                               </span>
                             )}
+                          </td>
+                          <td style={tdStyle}>
+                            <button
+                              type="button"
+                              aria-pressed={!!r.invoiceIssued}
+                              onClick={() => toggleStatus(r, "invoiceIssued")}
+                              style={statusBtn(r.invoiceIssued)}
+                              title="누르면 바뀌어요"
+                            >
+                              {r.invoiceIssued ? "✓ 발행" : "미발행"}
+                            </button>
+                          </td>
+                          <td style={tdStyle}>
+                            <button
+                              type="button"
+                              aria-pressed={!!r.paid}
+                              onClick={() => toggleStatus(r, "paid")}
+                              style={statusBtn(r.paid)}
+                              title="누르면 바뀌어요"
+                            >
+                              {r.paid ? "✓ 결제됨" : "미결제"}
+                            </button>
                           </td>
                           <td style={tdStyle}>
                             {isEditing ? (
@@ -611,6 +650,7 @@ export default function SettlementContent() {
                   >
                     <th style={thStyle}>업체명</th>
                     <th style={thStyle}>지역</th>
+                    <th style={thStyle}>국적</th>
                     <th style={thStyle}></th>
                   </tr>
                 </thead>
@@ -618,7 +658,7 @@ export default function SettlementContent() {
                   {platforms.length === 0 ? (
                     <tr>
                       <td
-                        colSpan={3}
+                        colSpan={4}
                         style={{
                           textAlign: "center",
                           padding: "3rem",
@@ -650,6 +690,7 @@ export default function SettlementContent() {
                             {p.region || "국내"}
                           </span>
                         </td>
+                        <td style={tdStyle}>{p.country || <span style={{ color: "#ccc" }}>-</span>}</td>
                         <td style={tdStyle}>
                           <div style={{ display: "flex", gap: "4px" }}>
                             <button
@@ -1061,6 +1102,22 @@ export default function SettlementContent() {
                   ))}
                 </div>
               </div>
+              <div className="field">
+                <label>국적</label>
+                <input
+                  type="text"
+                  list="settle-countries"
+                  placeholder="예: 일본 (고르거나 직접 적기)"
+                  value={formData.country}
+                  maxLength={30}
+                  onChange={(e) => setFormData({ ...formData, country: e.target.value })}
+                />
+                <datalist id="settle-countries">
+                  {COUNTRIES.map((c) => (
+                    <option key={c} value={c} />
+                  ))}
+                </datalist>
+              </div>
               {error && <p className="field-error">⚠ {error}</p>}
               <div className="modal-btns">
                 <button
@@ -1107,3 +1164,19 @@ const editBtnStyle = {
   fontSize: "12px",
   cursor: "pointer",
 };
+const countryStyle = {
+  marginLeft: "6px",
+  fontSize: "12px",
+  color: "#374151",
+};
+const statusBtn = (on) => ({
+  padding: "4px 10px",
+  borderRadius: "6px",
+  fontSize: "12px",
+  fontWeight: 600,
+  cursor: "pointer",
+  whiteSpace: "nowrap",
+  border: on ? "1px solid #a7f3d0" : "1px solid #e5e7eb",
+  background: on ? "#ecfdf5" : "#fff",
+  color: on ? "#047857" : "#9ca3af",
+});

@@ -1,0 +1,55 @@
+/* 📂 가이드 정산관리 → 정산 목록 (표) */
+.gsl-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.gsl-seg { display: inline-flex; border: 1px solid #d1d5db; border-radius: 4px; overflow: hidden; }
+.gsl-seg > button {
+  padding: 7px 12px; border: none; border-left: 1px solid #d1d5db; background: #fff; color: #4b5563;
+  font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.gsl-seg > button:first-child { border-left: none; }
+.gsl-seg > button:hover { background: #f3f4f6; }
+.gsl-seg > button.on { background: #1557b0; color: #fff; }
+.gsl-n { font-size: 11px; font-weight: 500; color: #9ca3af; margin-left: 2px; }
+.gsl-seg > button.on .gsl-n { color: rgba(255, 255, 255, 0.8); }
+.gsl-search { margin-left: auto; padding: 7px 10px; border: 1px solid #d1d5db; border-radius: 4px; font-size: 13px; width: 160px; outline: none; }
+.gsl-search:focus { border-color: #1557b0; }
+
+.gsl-wrap { background: #fff; border: 1px solid #d1d5db; border-radius: 4px; overflow-x: auto; max-width: 820px; }
+.gsl-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.gsl-table th {
+  background: #f3f4f6; color: #374151; font-size: 12px; font-weight: 700; padding: 8px 12px; text-align: left;
+  border-bottom: 1px solid #d1d5db; white-space: nowrap;
+}
+.gsl-table td { padding: 6px 12px; border-bottom: 1px solid #eef0f2; white-space: nowrap; }
+.gsl-table tbody tr:last-child td { border-bottom: none; }
+.gsl-table tbody tr:hover td { background: #f8fafd; }
+.gsl-table .c-num { text-align: right; width: 70px; }
+.gsl-table .c-lock { width: 110px; }
+.gsl-table tr.is-empty td { color: #9ca3af; }
+.gsl-dash { color: #d1d5db; }
+.gsl-empty { text-align: center; color: #9ca3af; padding: 24px !important; }
+
+.gsl-name { background: none; border: none; padding: 0; font-size: 14px; font-weight: 700; color: #1557b0; cursor: pointer; }
+.gsl-name:hover { text-decoration: underline; }
+.gsl-table tr.is-empty .gsl-name { color: #6b7280; font-weight: 600; }
+.gsl-tag { margin-left: 6px; font-size: 11px; color: #6b7280; border: 1px solid #d1d5db; border-radius: 3px; padding: 0 5px; }
+
+.gsl-st { font-size: 12px; font-weight: 600; }
+.gsl-st.is-on { color: #047857; }
+.gsl-st.is-none { color: #b45309; }
+
+.gsl-lock {
+  padding: 4px 10px; border: 1px solid #d1d5db; border-radius: 4px; background: #fff; color: #6b7280;
+  font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.gsl-lock:hover { border-color: #1557b0; color: #1557b0; }
+.gsl-lock.is-locked { background: #ecfdf5; border-color: #a7f3d0; color: #047857; }
+
+.gsl-note { font-size: 12px; color: #9ca3af; margin: 8px 0 0; }
+
+@media (max-width: 600px) {
+  .gsl-pc { display: none; }
+  .gsl-search { width: 100%; margin-left: 0; }
+  .gsl-seg { width: 100%; }
+  .gsl-seg > button { flex: 1; padding: 8px 4px; font-size: 12px; }
+  .gsl-table td { padding: 8px 10px; }
+}

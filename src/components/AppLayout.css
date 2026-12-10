@@ -38,6 +38,14 @@
   gap: 8px;
 }
 
+.al-logo-btn {
+  display: block;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+.al-logo-btn:hover { opacity: 0.8; }
 .al-logo-img {
   display: block;
   height: 30px;

@@ -21,6 +21,8 @@ export const fetchAdminUsers = () => client.get(`/admin/users`);
 export const createUser = (username, password, role, name) =>
   client.post(`/admin/users/create`, { username, password, role, name });
 export const deleteUser = (id) => client.delete(`/admin/users/${id}`);
+// 퇴사 처리 (date = "YYYY-MM-DD") / 복귀 (date = null)
+export const resignUser = (id, date) => client.put(`/admin/users/${id}/resign`, { date });
 
 // 운행 기록
 export const addRecord = (data) => client.post(`/record/add`, data);
@@ -33,8 +35,8 @@ export const removeCategory = (id) => client.delete(`/record/categories/${id}`);
 
 // 업체별 정산
 export const fetchPlatforms = () => client.get(`/settlement/platforms`);
-export const addPlatform = (name, region, memo) =>
-  client.post(`/settlement/platforms`, { name, region, memo });
+export const addPlatform = (name, region, memo, country = "") =>
+  client.post(`/settlement/platforms`, { name, region, memo, country });
 export const removePlatform = (id) =>
   client.delete(`/settlement/platforms/${id}`);
 export const fetchMonthlySettlement = (year, month) =>
@@ -43,6 +45,9 @@ export const fetchMonthlySettlement = (year, month) =>
   });
 export const saveSettlement = (platformId, year, month, amount, memo) =>
   client.post(`/settlement/save`, { platformId, year, month, amount, memo });
+// 인보이스 발행 · 결제 여부 (field = "invoiceIssued" | "paid")
+export const saveSettlementStatus = (platformId, year, month, field, value) =>
+  client.post(`/settlement/status`, { platformId, year, month, field, value });
 export const fetchYearlySettlement = (year) =>
   client.get(`/settlement/yearly`, {
     params: { year },

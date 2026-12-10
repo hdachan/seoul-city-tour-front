@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import GuideSettleList from "./GuidadminecategoryTab/GuideSettleList";
 import GuideCategoryTab from "./GuidadminecategoryTab/GuideCategoryTab";
 import { isPrivateTour } from "../../utils/guideTour";
 import LockedDate, { weekdayOf } from "./LockedDate";
@@ -753,108 +754,11 @@ export default function GuideAdminContent() {
               </div>
             )}
 
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fill, minmax(210px, 1fr))",
-                gap: "14px",
-              }}
-            >
-              {summary.map((g) => (
-                <div
-                  key={g.username}
-                  style={{
-                    background: "#fff",
-                    borderRadius: "14px",
-                    padding: "1.4rem",
-                    boxShadow: "0 1px 4px rgba(0,0,0,0.08)",
-                    border: `2px solid ${g.locked ? "#c6f6d5" : g.hasData ? "#bfdbfe" : "#f0f0f0"}`,
-                    transition: "all 0.15s",
-                  }}
-                >
-                  {/* 카드 위쪽 → 클릭하면 상세 이동 */}
-                  <div
-                    onClick={() =>
-                      setSelectedGuide({ username: g.username, name: g.name })
-                    }
-                    style={{ cursor: "pointer", marginBottom: "12px" }}
-                    onMouseEnter={(e) =>
-                      (e.currentTarget.style.opacity = "0.8")
-                    }
-                    onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
-                  >
-                    <div
-                      style={{
-                        fontSize: "15px",
-                        fontWeight: 700,
-                        color: "#1a1a1a",
-                        marginBottom: "10px",
-                      }}
-                    >
-                      {g.name}
-                    </div>
-
-                    {g.hasData ? (
-                      <div
-                        style={{
-                          display: "flex",
-                          flexDirection: "column",
-                          gap: "5px",
-                        }}
-                      >
-                        <CountRow
-                          label="수입"
-                          count={g.incomeCount}
-                          color="#059669"
-                        />
-                        <CountRow
-                          label="지출"
-                          count={g.expenseCount}
-                          color="#e53e3e"
-                        />
-                        <CountRow
-                          label="일비"
-                          count={g.dailyFeeCount}
-                          color="#1d4ed8"
-                        />
-                      </div>
-                    ) : (
-                      <div
-                        style={{
-                          padding: "10px",
-                          background: "#fef3c7",
-                          borderRadius: "8px",
-                          textAlign: "center",
-                          fontSize: "12px",
-                          color: "#92400e",
-                          fontWeight: 600,
-                        }}
-                      >
-                        ✏️ 아직 입력 없음
-                      </div>
-                    )}
-                  </div>
-
-                  {/* 상태 버튼 하나만 - 현재 상태 표시, 클릭하면 토글 */}
-                  <button
-                    onClick={() => handleToggleLock(g, g.locked)}
-                    style={{
-                      width: "100%",
-                      padding: "9px",
-                      border: "none",
-                      borderRadius: "8px",
-                      fontSize: "13px",
-                      cursor: "pointer",
-                      fontWeight: 600,
-                      background: g.locked ? "#d1fae5" : "#f3f4f6",
-                      color: g.locked ? "#065f46" : "#888",
-                    }}
-                  >
-                    {g.locked ? "🔒 잠금 (정산 완료)" : "🔓 입력 가능"}
-                  </button>
-                </div>
-              ))}
-            </div>
+            <GuideSettleList
+              summary={summary}
+              onOpen={(g) => setSelectedGuide({ username: g.username, name: g.name })}
+              onToggleLock={handleToggleLock}
+            />
           </div>
         )}
       </div>
@@ -2185,25 +2089,6 @@ export default function GuideAdminContent() {
           )}
         </div>
       )}
-    </div>
-  );
-}
-
-// 입력 건수 행 컴포넌트
-function CountRow({ label, count, color }) {
-  return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        fontSize: "12px",
-      }}
-    >
-      <span style={{ color: "#888" }}>{label}</span>
-      <span style={{ fontWeight: 600, color: count > 0 ? color : "#ccc" }}>
-        {count > 0 ? `${count}건` : "미입력"}
-      </span>
     </div>
   );
 }

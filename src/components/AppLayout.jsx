@@ -222,7 +222,10 @@ export default function AppLayout() {
       {/* 헤더 */}
       <header className="al-header">
         <div className="al-header-left">
-          <img className="al-logo-img" src={`${process.env.PUBLIC_URL}/logo-full.png`} alt="Seoul City Tour" />
+          {/* 로고 누르면 새로고침 (로그인 · 보던 탭은 그대로) */}
+          <button type="button" className="al-logo-btn" onClick={() => window.location.reload()} title="새로고침" aria-label="새로고침">
+            <img className="al-logo-img" src={`${process.env.PUBLIC_URL}/logo-full.png`} alt="Seoul City Tour" />
+          </button>
         </div>
         <div className="al-header-right">
           {/* 받은 📢 공지 · ✉️ 요청 (팝업 + 공지함 · 남은 요청 버튼) */}

@@ -5,6 +5,7 @@ import {
   deleteUser,
   updateUser,
   fetchRoles,
+  resignUser,
 } from "../../api/auth";
 import { getRoleFromToken } from "../../utils/tokenUtils";
 
@@ -22,6 +23,59 @@ const getRoleMeta = (roleKey, allRoles) => {
     return { label: found.displayName, color: "#6b7280", bg: "#f3f4f6" };
   return { label: roleKey.replace("ROLE_", ""), color: "#aaa", bg: "#f0f0f0" };
 };
+
+// 역할 고를 때 아래에 보이는 한 줄 설명 (헷갈리지 않게)
+const ROLE_DESC = {
+  ROLE_GUIDE: "가이드 정산만 입력해요",
+  ROLE_SALES: "영업 정산 · 휴무만 입력해요",
+  ROLE_ADMIN: "모든 정산 화면을 보고 고쳐요",
+  ROLE_DEV: "모든 화면 + 권한 설정까지",
+};
+const todayStr = () => {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+};
+const dotDate = (s) => (s ? s.replaceAll("-", ". ") : "");
+
+// 역할 고르기 – 드롭다운 대신 버튼 (이름 + 한 줄 설명)
+function RolePicker({ roles, value, onChange, disabled, allRoles }) {
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: "6px" }}>
+      {roles.map((r) => {
+        const meta = getRoleMeta(r.roleKey, allRoles);
+        const on = value === r.roleKey;
+        return (
+          <button
+            key={r.roleKey}
+            type="button"
+            disabled={disabled}
+            aria-pressed={on}
+            onClick={() => onChange(r.roleKey)}
+            style={{
+              textAlign: "left",
+              padding: "9px 11px",
+              borderRadius: "6px",
+              border: on ? `2px solid ${meta.color}` : "1px solid #d1d5db",
+              background: on ? meta.bg : "#fff",
+              cursor: disabled ? "not-allowed" : "pointer",
+              opacity: disabled && !on ? 0.5 : 1,
+              margin: on ? 0 : "1px",
+            }}
+          >
+            <div style={{ fontSize: "14px", fontWeight: 700, color: on ? meta.color : "#111827" }}>
+              {on ? "✓ " : ""}
+              {r.displayName}
+            </div>
+            <div style={{ fontSize: "11px", color: "#6b7280", marginTop: "2px" }}>
+              {ROLE_DESC[r.roleKey] || "권한 설정에서 정한 메뉴만"}
+            </div>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 // ADMIN, DEV 만 실제 데이터 접근 가능
 const ALLOWED_ROLES = ["ROLE_ADMIN", "ROLE_DEV"];
@@ -59,6 +113,10 @@ export default function AdminContent() {
     role: "ROLE_SALES",
     name: "",
   });
+  const [confirm, setConfirm] = useState(null); // { kind: "add" | "edit", ... } 역할 확인 팝업
+  const [resignTarget, setResignTarget] = useState(null);
+  const [resignDate, setResignDate] = useState("");
+  const [showResigned, setShowResigned] = useState(false);
   const [editForm, setEditForm] = useState({
     name: "",
     role: "",
@@ -121,6 +179,12 @@ export default function AdminContent() {
       setError("아이디와 비밀번호를 입력해주세요.");
       return;
     }
+    // 역할을 잘못 고르는 일이 있어서 한 번 더 확인
+    setConfirm({ kind: "add" });
+  };
+
+  const doAdd = async () => {
+    setConfirm(null);
     try {
       await createUser(
         addForm.username,
@@ -147,6 +211,16 @@ export default function AdminContent() {
   const handleEdit = async (e) => {
     e.preventDefault();
     setError("");
+    // 역할을 바꿀 때만 한 번 더 확인
+    if (editForm.role !== editTarget.role) {
+      setConfirm({ kind: "edit" });
+      return;
+    }
+    doEdit();
+  };
+
+  const doEdit = async () => {
+    setConfirm(null);
     try {
       await updateUser(editTarget.id, editForm);
       setSuccess("수정되었습니다.");
@@ -172,9 +246,41 @@ export default function AdminContent() {
     }
   };
 
-  // 역할별로 그룹핑
+  const openResign = (user) => {
+    setError("");
+    setResignTarget(user);
+    setResignDate(todayStr());
+  };
+
+  const doResign = async () => {
+    if (!resignDate) return setError("퇴사일을 골라주세요.");
+    try {
+      await resignUser(resignTarget.id, resignDate);
+      setSuccess(`${resignTarget.name || resignTarget.username} 님을 퇴사 처리했습니다.`);
+      setResignTarget(null);
+      load();
+    } catch (err) {
+      setError(err.response?.data?.error || "퇴사 처리 실패");
+    }
+  };
+
+  const handleRehire = async (user) => {
+    if (!window.confirm(`${user.name || user.username} 님을 복귀시킬까요?\n다시 로그인할 수 있고, 정산 목록에도 다시 나와요.`)) return;
+    try {
+      await resignUser(user.id, null);
+      setSuccess(`${user.name || user.username} 님을 복귀 처리했습니다.`);
+      load();
+    } catch (err) {
+      setError(err.response?.data?.error || "복귀 처리 실패");
+    }
+  };
+
+  const working = users.filter((u) => !u.resignedAt);
+  const resigned = users.filter((u) => u.resignedAt).sort((a, b) => b.resignedAt.localeCompare(a.resignedAt));
+
+  // 역할별로 그룹핑 (재직 중만, 퇴사자는 맨 아래 따로)
   const grouped = {};
-  users.forEach((u) => {
+  working.forEach((u) => {
     const meta = getRoleMeta(u.role, allRoles);
     if (!grouped[u.role]) grouped[u.role] = { meta, users: [] };
     grouped[u.role].users.push(u);
@@ -214,7 +320,7 @@ export default function AdminContent() {
             계정 관리
           </h2>
           <p style={{ fontSize: "12px", color: "#888", marginTop: "2px" }}>
-            총 {users.length}명의 계정
+            재직 {working.length}명{resigned.length > 0 && ` · 퇴사 ${resigned.length}명`}
           </p>
         </div>
         <button
@@ -284,9 +390,9 @@ export default function AdminContent() {
             }}
           >
             <colgroup>
-              <col style={{ width: "40%" }} /> {/* 이름 */}
-              <col style={{ width: "40%" }} /> {/* 아이디 */}
-              <col style={{ width: "20%" }} /> {/* 버튼 */}
+              <col style={{ width: "34%" }} /> {/* 이름 */}
+              <col style={{ width: "34%" }} /> {/* 아이디 */}
+              <col style={{ width: "32%" }} /> {/* 버튼 */}
             </colgroup>
             <thead>
               <tr style={{ background: "#fafafa" }}>
@@ -325,6 +431,11 @@ export default function AdminContent() {
                       <button onClick={() => openEdit(u)} style={editBtnStyle}>
                         수정
                       </button>
+                      {!u.me && (
+                        <button onClick={() => openResign(u)} style={resignBtnStyle}>
+                          퇴사
+                        </button>
+                      )}
                       {/* 내 계정은 삭제 불가 */}
                       {!u.me && (
                         <button
@@ -358,10 +469,146 @@ export default function AdminContent() {
         </div>
       )}
 
+      {/* 퇴사자 (접어 둠) */}
+      {resigned.length > 0 && (
+        <div style={{ background: "#fff", borderRadius: "10px", border: "1px solid #e8eaed", marginBottom: "12px" }}>
+          <button
+            type="button"
+            onClick={() => setShowResigned((v) => !v)}
+            aria-expanded={showResigned}
+            style={{
+              width: "100%", padding: "11px 16px", display: "flex", alignItems: "center", gap: "8px",
+              background: "none", border: "none", cursor: "pointer", textAlign: "left",
+            }}
+          >
+            <span style={{ fontSize: "11px", fontWeight: 700, padding: "3px 9px", borderRadius: "99px", background: "#f3f4f6", color: "#6b7280" }}>
+              퇴사자
+            </span>
+            <span style={{ fontSize: "12px", color: "#aaa" }}>{resigned.length}명 · 로그인 안 됨 · 기록은 그대로</span>
+            <span style={{ marginLeft: "auto", fontSize: "12px", color: "#6b7280" }}>{showResigned ? "접기 ▲" : "보기 ▼"}</span>
+          </button>
+          {showResigned && (
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px", tableLayout: "fixed" }}>
+              <colgroup>
+                <col style={{ width: "24%" }} />
+                <col style={{ width: "24%" }} />
+                <col style={{ width: "16%" }} />
+                <col style={{ width: "16%" }} />
+                <col style={{ width: "20%" }} />
+              </colgroup>
+              <thead>
+                <tr style={{ background: "#fafafa" }}>
+                  <th style={thStyle}>이름</th>
+                  <th style={thStyle}>아이디</th>
+                  <th style={thStyle}>역할</th>
+                  <th style={thStyle}>퇴사일</th>
+                  <th style={thStyle}></th>
+                </tr>
+              </thead>
+              <tbody>
+                {resigned.map((u) => (
+                  <tr key={u.id} style={{ borderTop: "1px solid #f0f2f5", color: "#6b7280" }}>
+                    <td style={tdStyle}>{u.name || "-"}</td>
+                    <td style={{ ...tdStyle, fontFamily: "monospace", fontSize: "12px" }}>{u.username}</td>
+                    <td style={tdStyle}>{getRoleMeta(u.role, allRoles).label}</td>
+                    <td style={tdStyle}>{dotDate(u.resignedAt)}</td>
+                    <td style={tdStyle}>
+                      <div style={{ display: "flex", gap: "6px", justifyContent: "flex-end" }}>
+                        <button onClick={() => handleRehire(u)} style={editBtnStyle}>
+                          복귀
+                        </button>
+                        <button onClick={() => handleDelete(u)} className="delete-btn">
+                          삭제
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+
+      {/* 역할 확인 팝업 – 만들기 / 역할 바꾸기 전에 */}
+      {confirm && (() => {
+        const isAdd = confirm.kind === "add";
+        const role = isAdd ? addForm.role : editForm.role;
+        const meta = getRoleMeta(role, allRoles);
+        const who = isAdd ? addForm.name || addForm.username : editForm.name || editTarget?.username;
+        return (
+          <div className="modal-bg" style={{ zIndex: 1100 }}>
+            <div className="modal" style={{ width: "380px" }} role="alertdialog" aria-label="역할 확인">
+              <h3 className="modal-title" style={{ margin: "0 0 14px" }}>
+                {isAdd ? "이 역할로 계정을 만들까요?" : "역할을 바꿀까요?"}
+              </h3>
+              <div style={{ border: "1px solid #e5e7eb", borderRadius: "8px", padding: "14px 16px", marginBottom: "14px", fontSize: "13px", color: "#4b5563", lineHeight: 1.9 }}>
+                <div>이름 · <b style={{ color: "#111827" }}>{who || "-"}</b></div>
+                {isAdd && <div>아이디 · <b style={{ color: "#111827", fontFamily: "monospace" }}>{addForm.username}</b></div>}
+                {!isAdd && (
+                  <div>지금 역할 · <b style={{ color: "#111827" }}>{getRoleMeta(editTarget.role, allRoles).label}</b></div>
+                )}
+                <div style={{ marginTop: "8px", padding: "12px", borderRadius: "6px", background: meta.bg, textAlign: "center" }}>
+                  <div style={{ fontSize: "12px", color: meta.color }}>{isAdd ? "역할" : "바꿀 역할"}</div>
+                  <div style={{ fontSize: "22px", fontWeight: 800, color: meta.color }}>{meta.label}</div>
+                  <div style={{ fontSize: "12px", color: meta.color }}>{ROLE_DESC[role] || ""}</div>
+                </div>
+              </div>
+              <p style={{ fontSize: "12px", color: "#b45309", margin: "0 0 14px" }}>역할이 맞는지 한 번 더 확인해 주세요.</p>
+              <div className="modal-btns">
+                <button type="button" className="btn-outline" onClick={() => setConfirm(null)}>
+                  아니요, 다시 고를게요
+                </button>
+                <button type="button" className="btn-primary" onClick={isAdd ? doAdd : doEdit}>
+                  {isAdd ? `네, ${meta.label}(으)로 만들기` : `네, ${meta.label}(으)로 바꾸기`}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* 퇴사 처리 팝업 */}
+      {resignTarget && (
+        <div className="modal-bg">
+          <div className="modal" style={{ width: "380px" }} role="dialog" aria-label="퇴사 처리">
+            <div className="modal-header">
+              <h3 className="modal-title" style={{ margin: 0 }}>
+                {resignTarget.name || resignTarget.username} 님 퇴사 처리
+              </h3>
+              <button className="modal-close" onClick={() => setResignTarget(null)}>
+                ✕
+              </button>
+            </div>
+            <div className="modal-form">
+              <div className="field">
+                <label>퇴사일</label>
+                <input type="date" value={resignDate} max={todayStr()} onChange={(e) => setResignDate(e.target.value)} />
+              </div>
+              <ul style={{ fontSize: "12px", color: "#4b5563", lineHeight: 1.8, margin: "0 0 14px", paddingLeft: "18px" }}>
+                <li>바로 <b>로그인이 안 돼요.</b></li>
+                <li>입력한 정산 기록은 <b>그대로 남아요.</b></li>
+                <li>정산 목록에는 <b>퇴사한 달까지만</b> 나와요.</li>
+                <li>맨 아래 퇴사자 목록에서 언제든 <b>복귀</b>시킬 수 있어요.</li>
+              </ul>
+              {error && <p className="field-error">⚠ {error}</p>}
+              <div className="modal-btns">
+                <button type="button" className="btn-outline" onClick={() => setResignTarget(null)}>
+                  취소
+                </button>
+                <button type="button" className="btn-primary" style={{ background: "#b91c1c", borderColor: "#b91c1c" }} onClick={doResign}>
+                  퇴사 처리
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* 추가 모달 */}
       {showAdd && (
         <div className="modal-bg">
-          <div className="modal" style={{ width: "420px" }}>
+          <div className="modal" style={{ width: "460px" }}>
             <div className="modal-header">
               <h3 className="modal-title" style={{ margin: 0 }}>
                 계정 추가
@@ -373,18 +620,12 @@ export default function AdminContent() {
             <form onSubmit={handleAdd} className="modal-form">
               <div className="field">
                 <label>역할 *</label>
-                <select
+                <RolePicker
+                  roles={selectableRoles}
+                  allRoles={allRoles}
                   value={addForm.role}
-                  onChange={(e) =>
-                    setAddForm({ ...addForm, role: e.target.value })
-                  }
-                >
-                  {selectableRoles.map((r) => (
-                    <option key={r.roleKey} value={r.roleKey}>
-                      {r.displayName}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(role) => setAddForm({ ...addForm, role })}
+                />
                 {PRIVILEGED.includes(addForm.role) && (
                   <p style={privilegedNoteStyle}>
                     ⚠ {getRoleMeta(addForm.role, allRoles).label} 계정은 모든 정산 화면을 보고 고칠 수
@@ -448,7 +689,7 @@ export default function AdminContent() {
       {/* 수정 모달 */}
       {showEdit && editTarget && (
         <div className="modal-bg">
-          <div className="modal" style={{ width: "420px" }}>
+          <div className="modal" style={{ width: "460px" }}>
             <div className="modal-header">
               <h3 className="modal-title" style={{ margin: 0 }}>
                 계정 수정
@@ -488,19 +729,13 @@ export default function AdminContent() {
               </div>
               <div className="field">
                 <label>역할</label>
-                <select
+                <RolePicker
+                  roles={selectableRoles}
+                  allRoles={allRoles}
                   value={editForm.role}
                   disabled={editTarget.me}
-                  onChange={(e) =>
-                    setEditForm({ ...editForm, role: e.target.value })
-                  }
-                >
-                  {selectableRoles.map((r) => (
-                    <option key={r.roleKey} value={r.roleKey}>
-                      {r.displayName}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(role) => setEditForm({ ...editForm, role })}
+                />
               </div>
               <div className="field">
                 <label>
@@ -569,6 +804,16 @@ const editBtnStyle = {
   background: "#f0f4ff",
   color: "#1557b0",
   border: "1px solid #c7d7f8",
+  borderRadius: "6px",
+  fontSize: "12px",
+  cursor: "pointer",
+  fontWeight: 500,
+};
+const resignBtnStyle = {
+  padding: "5px 12px",
+  background: "#fff",
+  color: "#6b7280",
+  border: "1px solid #d1d5db",
   borderRadius: "6px",
   fontSize: "12px",
   cursor: "pointer",
