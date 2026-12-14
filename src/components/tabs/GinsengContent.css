@@ -20,28 +20,6 @@
   background: #fff;
 }
 
-/* 비활성 토글 버튼 */
-.btn-toggle-on {
-  padding: 7px 14px;
-  border-radius: 8px;
-  font-size: 13px;
-  cursor: pointer;
-  font-weight: 500;
-  background: #dbeafe;
-  color: #1e40af;
-  border: 1.5px solid #93c5fd;
-}
-.btn-toggle-off {
-  padding: 7px 14px;
-  border-radius: 8px;
-  font-size: 13px;
-  cursor: pointer;
-  font-weight: 400;
-  background: #fff;
-  color: #888;
-  border: 1.5px solid #e0e0e0;
-}
-
 .price-area {
   display: flex;
   align-items: center;
@@ -169,10 +147,6 @@
   background: #f5f5f5;
   cursor: not-allowed;
 }
-.cell-input::-webkit-inner-spin-button {
-  display: none;
-}
-
 .td-total {
   background: #fef9c3;
   color: #78350f;
@@ -214,4 +188,100 @@ tfoot td {
   font-size: 12px;
   color: #aaa;
   text-align: right;
+}
+
+/* 위쪽 줄 */
+.g-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.g-price-edit { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+
+/* 활성 / 비활성 / 전체 고르기 */
+.g-seg { display: inline-flex; border: 1px solid #d1d5db; border-radius: 4px; overflow: hidden; }
+.g-seg > button {
+  padding: 8px 14px; border: none; border-left: 1px solid #d1d5db; background: #fff; color: #4b5563;
+  font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.g-seg > button:first-child { border-left: none; }
+.g-seg > button[aria-pressed="true"] { background: #1557b0; color: #fff; }
+.g-seg-n { font-size: 11px; font-weight: 500; opacity: 0.7; }
+.g-seg.is-wide { display: flex; margin-bottom: 10px; }
+.g-seg.is-wide > button { flex: 1; padding: 10px 4px; }
+
+/* 합계 카드 */
+.g-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+.g-card { background: #fff; border: 1px solid #e8eaed; border-left: 4px solid #1557b0; border-radius: 6px; padding: 14px 18px; }
+.g-card-label { font-size: 12px; font-weight: 600; color: #6b7280; margin-bottom: 6px; }
+.g-card-value { font-size: 24px; font-weight: 700; color: #1557b0; }
+.g-card-value small { font-size: 13px; font-weight: 500; color: #888; margin-left: 4px; }
+.g-card.is-main { background: #1557b0; border-color: #1557b0; }
+.g-card.is-main .g-card-label { color: rgba(255, 255, 255, 0.8); }
+.g-card.is-main .g-card-value { color: #fff; }
+.g-card.is-green { border-left-color: #059669; }
+.g-card.is-green .g-card-value { color: #059669; }
+
+.g-off td:not(.td-guide) { opacity: 0.6; }
+.g-off .td-guide { color: #6b7280; background: #f3f4f6; }
+.g-foot td { background: #f0f4ff; color: #1557b0; font-weight: 700; }
+.g-foot .td-total, .g-foot .td-settle { font-size: 14px; }
+
+/* 휴대폰 화면 */
+.gm-box { background: #fff; border: 1px solid #d1d5db; border-radius: 4px; overflow: hidden; }
+.gm-day { display: flex; gap: 8px; padding: 10px; background: #f3f4f6; border-bottom: 1px solid #d1d5db; }
+.gm-day button { width: 48px; height: 44px; border: 1px solid #d1d5db; border-radius: 4px; background: #fff; color: #1557b0; font-size: 15px; }
+.gm-day button:disabled { color: #d1d5db; }
+.gm-day select {
+  flex: 1; min-width: 0; height: 44px; border: 1px solid #d1d5db; border-radius: 4px; background: #fff; color: #111827;
+  font-size: 16px; font-weight: 700; text-align: center; text-align-last: center;
+}
+.gm-row { display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-bottom: 1px solid #eef0f2; }
+.gm-name { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; color: #111827; overflow-wrap: anywhere; }
+.gm-row .inactive-badge, .gm-table .inactive-badge { margin: 0 0 0 6px; }
+.gm-input {
+  width: 96px; height: 42px; padding: 0 10px; border: 1px solid #d1d5db; border-radius: 4px; background: #fff;
+  font-size: 17px; font-weight: 700; text-align: right; outline: none; box-sizing: border-box;
+}
+.gm-input:focus { border-color: #1557b0; background: #eff6ff; }
+.gm-input.saving { background: #fef9c3; }
+.gm-input:disabled { background: #f3f4f6; color: #6b7280; }
+.gm-unit { font-size: 13px; color: #6b7280; }
+.gm-row.is-off .gm-name, .gm-table .is-off td { color: #6b7280; }
+.gm-foot { display: flex; justify-content: space-between; padding: 12px; background: #f0f4ff; color: #1557b0; font-size: 15px; font-weight: 700; }
+.gm-empty { text-align: center !important; color: #9ca3af; padding: 24px 12px !important; margin: 0; font-size: 13px; }
+
+.gm-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.gm-table th { background: #f3f4f6; color: #374151; font-size: 12px; padding: 9px 8px; text-align: right; border-bottom: 1px solid #d1d5db; white-space: nowrap; }
+.gm-table td { padding: 10px 8px; text-align: right; border-bottom: 1px solid #eef0f2; white-space: nowrap; }
+.gm-table th:first-child, .gm-table td:first-child { text-align: left; padding-left: 12px; white-space: normal; overflow-wrap: anywhere; font-weight: 600; }
+.gm-table tfoot td { background: #f0f4ff; color: #1557b0; font-weight: 700; border-bottom: none; }
+
+/* 가이드 관리 팝업 */
+.gg-add { display: flex; gap: 8px; margin-bottom: 14px; }
+.gg-add input { flex: 1; min-width: 0; padding: 9px 12px; border: 1px solid #d1d5db; border-radius: 4px; font-size: 16px; outline: none; }
+.gg-add input:focus { border-color: #1557b0; }
+.gg-note { margin: 0 0 10px; font-size: 12px; line-height: 1.5; color: #6b7280; }
+.gg-error { margin: 0 0 10px; font-size: 13px; color: #dc2626; }
+.gg-list { border: 1px solid #d1d5db; border-radius: 4px; max-height: 46vh; overflow-y: auto; }
+.gg-row { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid #eef0f2; }
+.gg-row:last-child { border-bottom: none; }
+.gg-row.is-ask { background: #fef2f2; }
+.gg-name { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.gg-has { font-size: 12px; color: #9ca3af; white-space: nowrap; }
+.gg-btn { padding: 7px 12px; border: 1px solid #d1d5db; border-radius: 4px; background: #fff; color: #374151; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.gg-btn.is-del { color: #dc2626; border-color: #fca5a5; }
+.gg-btn:disabled { opacity: 0.5; }
+
+@media (max-width: 767px) {
+  .g-bar { width: 100%; }
+  .g-bar > .g-select { flex: 1; font-size: 16px; }
+  .g-bar > .g-seg { width: 100%; }
+  .g-bar > .g-seg > button { flex: 1; }
+  .g-bar-right { flex-wrap: nowrap; }
+  .g-bar-right .price-area { flex: 1; min-width: 0; padding: 6px 10px; flex-wrap: wrap; border-radius: 4px; }
+  .price-input { width: 84px; font-size: 16px; }
+  .g-cards { gap: 6px; margin-bottom: 12px; }
+  .g-card { padding: 9px 8px; border-left-width: 3px; min-width: 0; }
+  .g-card-label { font-size: 11px; margin-bottom: 3px; white-space: nowrap; }
+  .g-card-value { font-size: 15px; white-space: nowrap; }
+  .g-card-value small { font-size: 11px; margin-left: 2px; }
+  .ginseng-hint { text-align: left; line-height: 1.5; }
+  .gg-list { max-height: none; }
 }

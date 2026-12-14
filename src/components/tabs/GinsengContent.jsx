@@ -1,65 +1,90 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import {
   fetchGinsengPrice,
   saveGinsengPrice,
-  fetchGuides,
   fetchAllGuides,
   addGinsengGuide,
   toggleGinsengGuide,
+  deleteGinsengGuide,
   fetchGinsengMonthly,
   saveGinsengRecord,
+  deleteGinsengRecord,
 } from "../../api/auth";
 import "./GinsengContent.css";
+
+// 소수끼리 더하면 2.9800000000000004 처럼 나오는 오차를 없앤다
+const cleanNum = (n) => Math.round(n * 1000) / 1000;
+const fmtCount = (n) => cleanNum(n).toLocaleString();
+const fmtWon = (n) => Math.round(n).toLocaleString() + "원";
+const toNum = (v) => {
+  const n = parseFloat(v);
+  return isNaN(n) ? 0 : n;
+};
+const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
+
+const toCell = (rec) => ({
+  id: rec.id,
+  count: String(rec.count),
+  saved: String(rec.count),
+  priceSnapshot: rec.priceSnapshot,
+});
 
 export default function GinsengContent() {
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth() + 1);
-  const [guides, setGuides] = useState([]);
+  const [day, setDay] = useState(now.getDate()); // 휴대폰: 입력할 날짜
+  const [mobileTab, setMobileTab] = useState("input");
   const [allGuides, setAllGuides] = useState([]);
   const [price, setPrice] = useState(5000);
   const [editPrice, setEditPrice] = useState(false);
   const [tempPrice, setTempPrice] = useState(5000);
   const [cellMap, setCellMap] = useState({});
   const [saving, setSaving] = useState("");
-  const [showInactive, setShowInactive] = useState(false);
+  const [view, setView] = useState("active"); // active | inactive | all
   const [showGuideModal, setShowGuideModal] = useState(false);
-  const [newGuideName, setNewGuideName] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+
+  // 저장하는 사이 달을 바꿔도 다른 달 화면에 섞이지 않게
+  const ymRef = useRef("");
+  ymRef.current = `${year}-${month}`;
+
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   const daysInMonth = new Date(year, month, 0).getDate();
   const days = Array.from({ length: daysInMonth }, (_, i) => i + 1);
+  const curDay = Math.min(day, daysInMonth);
 
-  const load = useCallback(async () => {
-    try {
-      const [g, ag, p, r] = await Promise.all([
-        fetchGuides(),
-        fetchAllGuides(),
-        fetchGinsengPrice(),
-        fetchGinsengMonthly(year, month),
-      ]);
-      setGuides(g.data);
-      setAllGuides(ag.data);
-      setPrice(p.data.pricePerUnit);
-      setTempPrice(p.data.pricePerUnit);
-      const map = {};
-      r.data.forEach((rec) => {
-        const day = Number(rec.date.split("-")[2]);
-        map[`${rec.guideName}_${day}`] = {
-          count: rec.count,
-          priceSnapshot: rec.priceSnapshot,
-        };
-      });
-      setCellMap(map);
-    } catch {
-      setError("데이터를 불러오지 못했습니다.");
-    }
-  }, [year, month]);
+  const loadGuides = useCallback(async () => {
+    const res = await fetchAllGuides();
+    setAllGuides(res.data);
+  }, []);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    const ym = `${year}-${month}`;
+    setCellMap({});
+    Promise.all([fetchAllGuides(), fetchGinsengPrice(), fetchGinsengMonthly(year, month)])
+      .then(([g, p, r]) => {
+        if (ymRef.current !== ym) return;
+        setAllGuides(g.data);
+        setPrice(p.data.pricePerUnit);
+        setTempPrice(p.data.pricePerUnit);
+        const map = {};
+        r.data.forEach((rec) => {
+          map[`${rec.guideName}_${Number(rec.date.split("-")[2])}`] = toCell(rec);
+        });
+        setCellMap(map);
+      })
+      .catch(() => {
+        if (ymRef.current === ym) setError("데이터를 불러오지 못했습니다.");
+      });
+  }, [year, month]);
 
   const handleSavePrice = async () => {
     try {
@@ -71,84 +96,112 @@ export default function GinsengContent() {
       setError("단가 저장 실패");
     }
   };
-  const handleCellChange = (guideName, day, value) => {
-    setCellMap((prev) => ({
-      ...prev,
-      [`${guideName}_${day}`]: { ...prev[`${guideName}_${day}`], count: value },
-    }));
-  };
-  const handleCellBlur = async (guideName, day) => {
-    const key = `${guideName}_${day}`;
-    const value = cellMap[key]?.count;
-    if (value === "" || value === undefined || value === null) return;
-    const count = parseFloat(value);
-    if (isNaN(count) || count < 0) return;
-    const dateStr = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-    setSaving(key);
-    try {
-      await saveGinsengRecord(guideName, dateStr, count);
-      await load();
-    } catch {
-      setError("저장 실패");
-    } finally {
-      setSaving("");
-    }
-  };
-  const handleAddGuide = async (e) => {
-    e.preventDefault();
-    setError("");
-    if (!newGuideName.trim()) {
-      setError("이름을 입력해주세요.");
+
+  const setCell = (key, patch) =>
+    setCellMap((prev) => ({ ...prev, [key]: { ...prev[key], ...patch } }));
+
+  const handleCellBlur = async (guideName, d) => {
+    const key = `${guideName}_${d}`;
+    const cell = cellMap[key];
+    if (!cell) return;
+    const text = (cell.count ?? "").trim();
+    const saved = cell.saved ?? "";
+    if (text === saved) return;
+    if (text !== "" && !/^(\d+\.?\d*|\.\d+)$/.test(text)) {
+      setError(`${guideName} ${d}일: 숫자만 넣어 주세요. (예: 1.5)`);
+      setCell(key, { count: saved });
       return;
     }
+    const ym = `${year}-${month}`;
+    const dateStr = `${year}-${String(month).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    setSaving(key);
     try {
-      await addGinsengGuide(newGuideName.trim());
-      setNewGuideName("");
-      load();
-    } catch (err) {
-      setError(err.response?.data?.error || "추가 실패");
-    }
-  };
-  const handleToggleGuide = async (id) => {
-    try {
-      await toggleGinsengGuide(id);
-      load();
+      if (text === "") {
+        // 칸을 비우면 기록을 지운다
+        await deleteGinsengRecord(cell.id);
+      } else {
+        await saveGinsengRecord(guideName, dateStr, parseFloat(text));
+      }
+      // 방금 저장한 칸만 다시 읽는다 (그 사이 다른 칸에 치던 숫자는 그대로)
+      const r = await fetchGinsengMonthly(year, month);
+      if (ymRef.current !== ym) return;
+      const rec = r.data.find((x) => x.guideName === guideName && x.date === dateStr);
+      setCellMap((prev) => {
+        const next = { ...prev };
+        const typing = prev[key]?.count !== cell.count; // 저장 중에 같은 칸을 또 고친 경우
+        if (rec) next[key] = { ...toCell(rec), ...(typing ? { count: prev[key]?.count } : {}) };
+        else if (typing) next[key] = { count: prev[key]?.count };
+        else delete next[key];
+        return next;
+      });
     } catch {
-      setError("변경 실패");
+      setError(`${guideName} ${d}일: 저장하지 못했습니다. 다시 넣어 주세요.`);
+      if (ymRef.current === ym) setCell(key, { count: saved });
+    } finally {
+      setSaving((s) => (s === key ? "" : s));
     }
   };
 
-  const guideTotal = (n) =>
-    days.reduce((s, d) => {
-      const v = parseFloat(cellMap[`${n}_${d}`]?.count || 0);
-      return s + (isNaN(v) ? 0 : v);
-    }, 0);
+  const guides = allGuides.filter((g) => g.active);
+  const inactiveGuides = allGuides.filter((g) => !g.active);
+  const displayGuides = view === "all" ? allGuides : view === "inactive" ? inactiveGuides : guides;
+
+  const guideTotal = (n) => cleanNum(days.reduce((s, d) => s + toNum(cellMap[`${n}_${d}`]?.count), 0));
   const guideSettlement = (n) =>
     days.reduce((s, d) => {
       const c = cellMap[`${n}_${d}`];
-      if (!c) return s;
-      const v = parseFloat(c.count || 0);
-      return s + (isNaN(v) ? 0 : v * (c.priceSnapshot || price));
+      return c ? s + toNum(c.count) * (c.priceSnapshot || price) : s;
     }, 0);
-  const grandTotal = guides.reduce((s, g) => s + guideTotal(g.name), 0);
-  const grandSettlement = guides.reduce(
-    (s, g) => s + guideSettlement(g.name),
-    0,
-  );
-  const percent = (n) =>
-    grandTotal === 0
+  const sumOf = (list, fn) => list.reduce((s, g) => s + fn(g.name), 0);
+  const dayTotal = (list, d) => cleanNum(sumOf(list, (n) => toNum(cellMap[`${n}_${d}`]?.count)));
+
+  // 월 합계 · 비율은 활성 가이드만 (비활성은 "비활성" 보기에서 따로)
+  const grandTotal = cleanNum(sumOf(guides, guideTotal));
+  const grandSettlement = sumOf(guides, guideSettlement);
+  const percent = (g) =>
+    !g.active || !grandTotal || !guideTotal(g.name)
       ? "-"
-      : ((guideTotal(n) / grandTotal) * 100).toFixed(1) + "%";
-  const displayGuides = showInactive ? allGuides : guides;
+      : ((guideTotal(g.name) / grandTotal) * 100).toFixed(1) + "%";
+
+  const footGuides = view === "inactive" ? inactiveGuides : guides;
+  const footLabel = view === "inactive" ? "비활성 합계" : "전체 합계";
+  const footTotal = cleanNum(sumOf(footGuides, guideTotal));
+  const footSettlement = sumOf(footGuides, guideSettlement);
+  const footPercent = view === "inactive" || !grandTotal ? "-" : "100%";
+
   const years = Array.from({ length: 5 }, (_, i) => now.getFullYear() - 2 + i);
   const months = Array.from({ length: 12 }, (_, i) => i + 1);
-  const fmt = (n) => Math.round(n).toLocaleString() + "원";
+
+  const cellProps = (g, d) => {
+    const key = `${g.name}_${d}`;
+    const cell = cellMap[key];
+    return {
+      type: "text",
+      inputMode: "decimal",
+      autoComplete: "off",
+      "aria-label": `${g.name} ${d}일`,
+      value: cell?.count ?? "",
+      onChange: (e) => setCell(key, { count: e.target.value }),
+      onBlur: () => g.active && handleCellBlur(g.name, d),
+      disabled: !g.active,
+      title: cell?.priceSnapshot ? `저장 단가: ${cell.priceSnapshot.toLocaleString()}원` : "",
+    };
+  };
+
+  const emptyText = view === "inactive" ? "비활성 가이드가 없습니다." : "가이드를 추가해주세요.";
+
+  const openGuideModal = () => {
+    setError("");
+    setShowGuideModal(true);
+    loadGuides().catch(() => {}); // 판매 기록 여부를 최신으로
+  };
 
   return (
     <div className="ginseng-wrapper">
       <div className="ginseng-toolbar">
-        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+        <div className="g-bar">
           <select
+            aria-label="연도"
             value={year}
             onChange={(e) => setYear(Number(e.target.value))}
             className="g-select"
@@ -160,6 +213,7 @@ export default function GinsengContent() {
             ))}
           </select>
           <select
+            aria-label="월"
             value={month}
             onChange={(e) => setMonth(Number(e.target.value))}
             className="g-select"
@@ -170,27 +224,30 @@ export default function GinsengContent() {
               </option>
             ))}
           </select>
-          <button
-            className={showInactive ? "btn-toggle-on" : "btn-toggle-off"}
-            onClick={() => setShowInactive(!showInactive)}
-          >
-            {showInactive ? "👁 전체 보기 중" : "👁 비활성 포함 보기"}
-          </button>
+          <Seg
+            label="가이드 보기"
+            value={view}
+            onChange={setView}
+            items={[
+              ["active", "활성", guides.length],
+              ["inactive", "비활성", inactiveGuides.length],
+              ["all", "전체", allGuides.length],
+            ]}
+          />
         </div>
-        <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+        <div className="g-bar g-bar-right">
           <div className="price-area">
             <span className="price-label">인삼 단가</span>
             {editPrice ? (
-              <div
-                style={{ display: "flex", gap: "6px", alignItems: "center" }}
-              >
+              <div className="g-price-edit">
                 <input
                   type="number"
+                  aria-label="인삼 단가"
                   value={tempPrice}
                   onChange={(e) => setTempPrice(e.target.value)}
                   className="price-input"
                 />
-                <span style={{ fontSize: "13px" }}>원</span>
+                <span>원</span>
                 <button className="btn-primary" onClick={handleSavePrice}>
                   저장
                 </button>
@@ -205,25 +262,19 @@ export default function GinsengContent() {
                 </button>
               </div>
             ) : (
-              <div
-                style={{ display: "flex", gap: "8px", alignItems: "center" }}
-              >
+              <div className="g-price-edit">
                 <span className="price-value">{price.toLocaleString()}원</span>
-                <button
-                  className="btn-outline"
-                  onClick={() => setEditPrice(true)}
-                >
+                <button className="btn-outline" onClick={() => setEditPrice(true)}>
                   수정
                 </button>
               </div>
             )}
           </div>
-          <button
-            className="btn-outline"
-            onClick={() => setShowGuideModal(true)}
-          >
-            가이드 관리
-          </button>
+          {!(isMobile && editPrice) && (
+            <button className="btn-outline" onClick={openGuideModal}>
+              가이드 관리
+            </button>
+          )}
         </div>
       </div>
 
@@ -238,378 +289,366 @@ export default function GinsengContent() {
         </div>
       )}
 
-      {/* 합계 카드 */}
+      {/* 합계 */}
       {grandTotal > 0 && (
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "1fr 1fr 1fr",
-            gap: "12px",
-            marginBottom: "16px",
-          }}
-        >
-          <div
-            style={{
-              background: "#fff",
-              borderRadius: "10px",
-              border: "1px solid #e8eaed",
-              padding: "14px 18px",
-              borderLeft: "4px solid #1557b0",
-            }}
-          >
-            <div
-              style={{
-                fontSize: "11px",
-                color: "#888",
-                fontWeight: 600,
-                textTransform: "uppercase",
-                letterSpacing: "0.4px",
-                marginBottom: "6px",
-              }}
-            >
-              {year}년 {month}월 총 판매량
-            </div>
-            <div
-              style={{ fontSize: "24px", fontWeight: 700, color: "#1557b0" }}
-            >
-              {grandTotal.toLocaleString()}
-              <span
-                style={{
-                  fontSize: "13px",
-                  fontWeight: 500,
-                  color: "#888",
-                  marginLeft: "4px",
-                }}
-              >
-                개
-              </span>
+        <div className="g-cards">
+          <div className="g-card">
+            <div className="g-card-label">{month}월 총 판매량</div>
+            <div className="g-card-value">
+              {fmtCount(grandTotal)}
+              <small>개</small>
             </div>
           </div>
-          <div
-            style={{
-              background: "#1557b0",
-              borderRadius: "10px",
-              padding: "14px 18px",
-            }}
-          >
-            <div
-              style={{
-                fontSize: "11px",
-                color: "rgba(255,255,255,0.7)",
-                fontWeight: 600,
-                textTransform: "uppercase",
-                letterSpacing: "0.4px",
-                marginBottom: "6px",
-              }}
-            >
-              총 정산금액
-            </div>
-            <div style={{ fontSize: "24px", fontWeight: 700, color: "#fff" }}>
-              {fmt(grandSettlement)}
-            </div>
+          <div className="g-card is-main">
+            <div className="g-card-label">총 정산금액</div>
+            <div className="g-card-value">{fmtWon(grandSettlement)}</div>
           </div>
-          <div
-            style={{
-              background: "#fff",
-              borderRadius: "10px",
-              border: "1px solid #e8eaed",
-              padding: "14px 18px",
-              borderLeft: "4px solid #059669",
-            }}
-          >
-            <div
-              style={{
-                fontSize: "11px",
-                color: "#888",
-                fontWeight: 600,
-                textTransform: "uppercase",
-                letterSpacing: "0.4px",
-                marginBottom: "6px",
-              }}
-            >
-              참여 가이드
-            </div>
-            <div
-              style={{ fontSize: "24px", fontWeight: 700, color: "#059669" }}
-            >
+          <div className="g-card is-green">
+            <div className="g-card-label">참여 가이드</div>
+            <div className="g-card-value">
               {guides.filter((g) => guideTotal(g.name) > 0).length}
-              <span
-                style={{
-                  fontSize: "13px",
-                  fontWeight: 500,
-                  color: "#888",
-                  marginLeft: "4px",
-                }}
-              >
-                명
-              </span>
+              <small>명</small>
             </div>
           </div>
         </div>
       )}
 
-      {/* 스프레드시트 */}
-      <div className="ginseng-table-wrap">
-        <table className="ginseng-table">
-          <thead>
-            <tr>
-              <th className="th-guide">{month}월</th>
+      {isMobile && (
+        <Seg
+          label="화면 고르기"
+          wide
+          value={mobileTab}
+          onChange={setMobileTab}
+          items={[
+            ["input", "날짜별 입력"],
+            ["sum", `${month}월 합계`],
+          ]}
+        />
+      )}
+
+      {isMobile && mobileTab === "input" && (
+        <div className="gm-box">
+          <div className="gm-day">
+            <button aria-label="전날" disabled={curDay <= 1} onClick={() => setDay(curDay - 1)}>
+              ◀
+            </button>
+            <select aria-label="날짜" value={curDay} onChange={(e) => setDay(Number(e.target.value))}>
               {days.map((d) => (
-                <th key={d} className="th-day">
-                  {d}
-                </th>
+                <option key={d} value={d}>
+                  {month}월 {d}일 ({WEEK[new Date(year, month - 1, d).getDay()]})
+                </option>
               ))}
-              <th className="th-sum">합계</th>
-              <th className="th-sum">정산금액</th>
-              <th className="th-sum">비율</th>
-            </tr>
-          </thead>
-          <tbody>
-            {displayGuides.length === 0 ? (
+            </select>
+            <button aria-label="다음날" disabled={curDay >= daysInMonth} onClick={() => setDay(curDay + 1)}>
+              ▶
+            </button>
+          </div>
+          {displayGuides.length === 0 && <p className="gm-empty">{emptyText}</p>}
+          {displayGuides.map((g) => (
+            <label key={`${g.id}_${curDay}`} className={`gm-row ${g.active ? "" : "is-off"}`}>
+              <span className="gm-name">
+                {g.name}
+                {!g.active && <span className="inactive-badge">비활성</span>}
+              </span>
+              <input
+                {...cellProps(g, curDay)}
+                className={`gm-input ${saving === `${g.name}_${curDay}` ? "saving" : ""}`}
+                onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+              />
+              <span className="gm-unit">개</span>
+            </label>
+          ))}
+          {displayGuides.length > 0 && (
+            <div className="gm-foot">
+              <span>
+                {curDay}일 {footLabel}
+              </span>
+              <b>{fmtCount(dayTotal(footGuides, curDay))}개</b>
+            </div>
+          )}
+        </div>
+      )}
+
+      {isMobile && mobileTab === "sum" && (
+        <div className="gm-box">
+          <table className="gm-table">
+            <thead>
               <tr>
-                <td colSpan={days.length + 4} className="empty">
-                  가이드를 추가해주세요.
-                </td>
+                <th>가이드</th>
+                <th>판매량</th>
+                <th>정산금액</th>
+                <th>비율</th>
               </tr>
-            ) : (
-              displayGuides.map((g) => (
-                <tr key={g.id} style={{ opacity: g.active ? 1 : 0.45 }}>
-                  <td className="td-guide">
-                    {!g.active && (
-                      <span className="inactive-badge">비활성</span>
-                    )}
-                    {g.name}
-                  </td>
-                  {days.map((day) => {
-                    const key = `${g.name}_${day}`;
-                    const cell = cellMap[key];
-                    return (
-                      <td key={day} className="td-cell">
-                        <input
-                          type="number"
-                          min="0"
-                          step="0.1"
-                          className={`cell-input ${saving === key ? "saving" : ""}`}
-                          value={cell?.count ?? ""}
-                          onChange={(e) =>
-                            handleCellChange(g.name, day, e.target.value)
-                          }
-                          onBlur={() => g.active && handleCellBlur(g.name, day)}
-                          disabled={!g.active}
-                          title={
-                            cell?.priceSnapshot
-                              ? `저장 단가: ${cell.priceSnapshot.toLocaleString()}원`
-                              : ""
-                          }
-                        />
-                      </td>
-                    );
-                  })}
-                  <td className="td-total">{guideTotal(g.name) || "-"}</td>
-                  <td className="td-settle">
-                    {guideSettlement(g.name)
-                      ? fmt(guideSettlement(g.name))
-                      : "-"}
-                  </td>
-                  <td className="td-percent">
-                    {guideTotal(g.name) ? percent(g.name) : "-"}
+            </thead>
+            <tbody>
+              {displayGuides.length === 0 && (
+                <tr>
+                  <td colSpan={4} className="gm-empty">
+                    {emptyText}
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-          {displayGuides.length > 0 && (
-            <tfoot>
-              <tr style={{ background: "#f0f4ff" }}>
-                <td
-                  className="td-guide"
-                  style={{ fontWeight: 700, color: "#1557b0" }}
-                >
-                  전체 합계
-                </td>
-                {days.map((day) => {
-                  const dayTotal = guides.reduce((s, g) => {
-                    const v = parseFloat(
-                      cellMap[`${g.name}_${day}`]?.count || 0,
-                    );
-                    return s + (isNaN(v) ? 0 : v);
-                  }, 0);
-                  return (
-                    <td
-                      key={day}
-                      className="td-cell"
-                      style={{
-                        fontWeight: 600,
-                        color: "#1557b0",
-                        textAlign: "center",
-                        fontSize: "11px",
-                      }}
-                    >
-                      {dayTotal > 0 ? dayTotal : ""}
-                    </td>
-                  );
-                })}
-                <td
-                  className="td-total"
-                  style={{
-                    fontWeight: 700,
-                    color: "#1557b0",
-                    fontSize: "14px",
-                  }}
-                >
-                  {grandTotal.toLocaleString()}
-                </td>
-                <td
-                  className="td-settle"
-                  style={{
-                    fontWeight: 700,
-                    color: "#1557b0",
-                    fontSize: "14px",
-                  }}
-                >
-                  {fmt(grandSettlement)}
-                </td>
-                <td
-                  className="td-percent"
-                  style={{ fontWeight: 700, color: "#1557b0" }}
-                >
-                  100%
-                </td>
-              </tr>
-            </tfoot>
-          )}
-        </table>
-      </div>
-      <p className="ginseng-hint">
-        셀 입력 후 탭/클릭 이동 시 자동 저장 · 셀에 마우스 올리면 저장된 단가
-        확인 가능
-      </p>
-
-      {/* 가이드 관리 모달 */}
-      {showGuideModal && (
-        <div className="modal-bg">
-          <div className="modal">
-            <div className="modal-header">
-              <h3 className="modal-title" style={{ margin: 0 }}>
-                가이드 관리
-              </h3>
-              <button
-                className="modal-close"
-                onClick={() => setShowGuideModal(false)}
-              >
-                ✕
-              </button>
-            </div>
-            <p
-              style={{ fontSize: "13px", color: "#888", marginBottom: "1rem" }}
-            >
-              비활성화된 가이드는 스프레드시트에서 숨겨지지만 데이터는
-              유지됩니다.
-            </p>
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: "8px",
-                marginBottom: "1rem",
-                maxHeight: "280px",
-                overflowY: "auto",
-              }}
-            >
-              {allGuides.map((g) => (
-                <div
-                  key={g.id}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    padding: "10px 14px",
-                    background: g.active ? "#f9f9f9" : "#f0f0f0",
-                    borderRadius: "8px",
-                    fontSize: "14px",
-                    opacity: g.active ? 1 : 0.7,
-                  }}
-                >
-                  <span style={{ fontWeight: g.active ? 500 : 400 }}>
-                    {g.name}
-                    {!g.active && (
-                      <span
-                        style={{
-                          marginLeft: "8px",
-                          fontSize: "11px",
-                          color: "#999",
-                        }}
-                      >
-                        (비활성)
-                      </span>
-                    )}
-                  </span>
-                  <button
-                    onClick={() => handleToggleGuide(g.id)}
-                    style={{
-                      padding: "5px 12px",
-                      border: "1px solid",
-                      borderRadius: "6px",
-                      fontSize: "12px",
-                      cursor: "pointer",
-                      fontWeight: 500,
-                      background: g.active ? "#fff0f0" : "#f0fff4",
-                      color: g.active ? "#e53e3e" : "#276749",
-                      borderColor: g.active ? "#fed7d7" : "#c6f6d5",
-                    }}
-                  >
-                    {g.active ? "비활성화" : "활성화"}
-                  </button>
-                </div>
-              ))}
-              {allGuides.length === 0 && (
-                <p className="empty">등록된 가이드가 없습니다.</p>
               )}
-            </div>
-            <form
-              onSubmit={handleAddGuide}
-              style={{ display: "flex", gap: "8px", marginBottom: "1rem" }}
-            >
-              <input
-                type="text"
-                placeholder="가이드 이름 입력"
-                value={newGuideName}
-                onChange={(e) => setNewGuideName(e.target.value)}
-                style={{
-                  flex: 1,
-                  padding: "9px 12px",
-                  border: "1.5px solid #e0e0e0",
-                  borderRadius: "8px",
-                  fontSize: "13px",
-                  outline: "none",
-                }}
-              />
-              <button type="submit" className="btn-primary">
-                추가
-              </button>
-            </form>
-            {error && (
-              <p
-                style={{
-                  fontSize: "13px",
-                  color: "#e53e3e",
-                  marginBottom: "8px",
-                }}
-              >
-                ⚠ {error}
-              </p>
+              {displayGuides.map((g) => (
+                <tr key={g.id} className={g.active ? "" : "is-off"}>
+                  <td>
+                    {g.name}
+                    {!g.active && <span className="inactive-badge">비활성</span>}
+                  </td>
+                  <td>{guideTotal(g.name) ? fmtCount(guideTotal(g.name)) : "-"}</td>
+                  <td>{guideSettlement(g.name) ? fmtWon(guideSettlement(g.name)) : "-"}</td>
+                  <td>{percent(g)}</td>
+                </tr>
+              ))}
+            </tbody>
+            {displayGuides.length > 0 && (
+              <tfoot>
+                <tr>
+                  <td>{footLabel}</td>
+                  <td>{fmtCount(footTotal)}</td>
+                  <td>{fmtWon(footSettlement)}</td>
+                  <td>{footPercent}</td>
+                </tr>
+              </tfoot>
             )}
-            <div style={{ display: "flex", justifyContent: "flex-end" }}>
-              <button
-                className="btn-outline"
-                onClick={() => setShowGuideModal(false)}
-              >
-                닫기
-              </button>
-            </div>
-          </div>
+          </table>
         </div>
       )}
+
+      {!isMobile && (
+        <div className="ginseng-table-wrap">
+          <table className="ginseng-table">
+            <thead>
+              <tr>
+                <th className="th-guide">{month}월</th>
+                {days.map((d) => (
+                  <th key={d} className="th-day">
+                    {d}
+                  </th>
+                ))}
+                <th className="th-sum">합계</th>
+                <th className="th-sum">정산금액</th>
+                <th className="th-sum">비율</th>
+              </tr>
+            </thead>
+            <tbody>
+              {displayGuides.length === 0 && (
+                <tr>
+                  <td colSpan={days.length + 4} className="empty">
+                    {emptyText}
+                  </td>
+                </tr>
+              )}
+              {displayGuides.map((g) => (
+                <tr key={g.id} className={g.active ? "" : "g-off"}>
+                  <td className="td-guide">
+                    {!g.active && <span className="inactive-badge">비활성</span>}
+                    <span>{g.name}</span>
+                  </td>
+                  {days.map((d) => (
+                    <td key={d} className="td-cell">
+                      <input
+                        {...cellProps(g, d)}
+                        className={`cell-input ${saving === `${g.name}_${d}` ? "saving" : ""}`}
+                      />
+                    </td>
+                  ))}
+                  <td className="td-total">{guideTotal(g.name) ? fmtCount(guideTotal(g.name)) : "-"}</td>
+                  <td className="td-settle">
+                    {guideSettlement(g.name) ? fmtWon(guideSettlement(g.name)) : "-"}
+                  </td>
+                  <td className="td-percent">{percent(g)}</td>
+                </tr>
+              ))}
+            </tbody>
+            {displayGuides.length > 0 && (
+              <tfoot>
+                <tr className="g-foot">
+                  <td className="td-guide">{footLabel}</td>
+                  {days.map((d) => (
+                    <td key={d} className="td-cell">
+                      {dayTotal(footGuides, d) ? fmtCount(dayTotal(footGuides, d)) : ""}
+                    </td>
+                  ))}
+                  <td className="td-total">{fmtCount(footTotal)}</td>
+                  <td className="td-settle">{fmtWon(footSettlement)}</td>
+                  <td className="td-percent">{footPercent}</td>
+                </tr>
+              </tfoot>
+            )}
+          </table>
+        </div>
+      )}
+
+      <p className="ginseng-hint">
+        숫자를 넣고 다른 곳을 누르면 자동 저장 · 칸을 비우면 기록이 지워져요
+        {view === "all" && inactiveGuides.length > 0 && " · 합계에 비활성 가이드는 빠져 있어요"}
+      </p>
+
+      {showGuideModal && (
+        <GuideModal
+          guides={guides}
+          inactiveGuides={inactiveGuides}
+          reload={loadGuides}
+          onClose={() => setShowGuideModal(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+function Seg({ label, items, value, onChange, wide }) {
+  return (
+    <div className={`g-seg ${wide ? "is-wide" : ""}`} role="group" aria-label={label}>
+      {items.map(([id, text, n]) => (
+        <button key={id} type="button" aria-pressed={value === id} onClick={() => onChange(id)}>
+          {text}
+          {n !== undefined && <span className="g-seg-n"> {n}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// 가이드 관리: 활성 / 비활성 따로 보기, 추가, 비활성화, 삭제(판매 기록이 없을 때만)
+function GuideModal({ guides, inactiveGuides, reload, onClose }) {
+  const [tab, setTab] = useState("active");
+  const [name, setName] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [askId, setAskId] = useState(null); // 삭제 확인 중인 가이드
+
+  const run = async (fn, failText) => {
+    setError("");
+    setBusy(true);
+    try {
+      await fn();
+      setAskId(null);
+      await reload();
+      return true;
+    } catch (err) {
+      setError(err.response?.data?.error || failText);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleAdd = async (e) => {
+    e.preventDefault();
+    const newName = name.trim();
+    if (!newName) {
+      setError("이름을 입력해주세요.");
+      return;
+    }
+    if (inactiveGuides.some((g) => g.name === newName)) {
+      setTab("inactive");
+      setError("비활성 목록에 있는 이름이에요. 활성화를 눌러 주세요.");
+      return;
+    }
+    if (await run(() => addGinsengGuide(newName), "추가 실패")) {
+      setName("");
+      setTab("active");
+    }
+  };
+
+  const list = tab === "active" ? guides : inactiveGuides;
+
+  return (
+    <div className="modal-bg">
+      <div className="modal" role="dialog" aria-label="가이드 관리">
+        <div className="modal-header">
+          <h3 className="modal-title" style={{ margin: 0 }}>
+            가이드 관리
+          </h3>
+          <button className="modal-close" aria-label="닫기" onClick={onClose}>
+            ✕
+          </button>
+        </div>
+
+        <form onSubmit={handleAdd} className="gg-add">
+          <input
+            type="text"
+            placeholder="새 가이드 이름"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <button type="submit" className="btn-primary" disabled={busy}>
+            추가
+          </button>
+        </form>
+
+        <Seg
+          label="가이드 목록"
+          wide
+          value={tab}
+          onChange={(t) => {
+            setTab(t);
+            setAskId(null);
+            setError("");
+          }}
+          items={[
+            ["active", "활성", guides.length],
+            ["inactive", "비활성", inactiveGuides.length],
+          ]}
+        />
+        <p className="gg-note">
+          판매 기록이 있는 가이드는 삭제할 수 없고 비활성화만 돼요. 비활성화하면 합계에서 빠지지만 기록은 남아요.
+        </p>
+        {error && (
+          <p className="gg-error" role="alert">
+            ⚠ {error}
+          </p>
+        )}
+
+        <div className="gg-list">
+          {list.length === 0 && (
+            <p className="gm-empty">
+              {tab === "active" ? "등록된 가이드가 없습니다." : "비활성 가이드가 없습니다."}
+            </p>
+          )}
+          {list.map((g) =>
+            askId === g.id ? (
+              <div key={g.id} className="gg-row is-ask">
+                <span className="gg-name">{g.name} 삭제할까요?</span>
+                <button
+                  className="gg-btn is-del"
+                  disabled={busy}
+                  onClick={() => run(() => deleteGinsengGuide(g.id), "삭제 실패")}
+                >
+                  네, 삭제
+                </button>
+                <button className="gg-btn" disabled={busy} onClick={() => setAskId(null)}>
+                  취소
+                </button>
+              </div>
+            ) : (
+              <div key={g.id} className="gg-row">
+                <span className="gg-name">{g.name}</span>
+                {g.hasRecord ? (
+                  <span className="gg-has">판매 기록 있음</span>
+                ) : (
+                  <button
+                    className="gg-btn is-del"
+                    aria-label={`${g.name} 삭제`}
+                    disabled={busy}
+                    onClick={() => setAskId(g.id)}
+                  >
+                    삭제
+                  </button>
+                )}
+                <button
+                  className="gg-btn"
+                  aria-label={`${g.name} ${g.active ? "비활성화" : "활성화"}`}
+                  disabled={busy}
+                  onClick={() => run(() => toggleGinsengGuide(g.id), "변경 실패")}
+                >
+                  {g.active ? "비활성화" : "활성화"}
+                </button>
+              </div>
+            ),
+          )}
+        </div>
+      </div>
     </div>
   );
 }

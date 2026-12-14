@@ -63,6 +63,9 @@ export const addGinsengGuide = (name) =>
   client.post(`/ginseng/guides`, { name });
 export const toggleGinsengGuide = (id) =>
   client.post(`/ginseng/guides/${id}/toggle`, {});
+export const deleteGinsengGuide = (id) =>
+  client.delete(`/ginseng/guides/${id}`);
+export const deleteGinsengRecord = (id) => client.delete(`/ginseng/${id}`);
 export const fetchGinsengMonthly = (year, month) =>
   client.get(`/ginseng/monthly`, {
     params: { year, month },
