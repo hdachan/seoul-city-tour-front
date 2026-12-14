@@ -9,6 +9,7 @@ import SalesMonthlyStats from "./SalesMonthlyStats";
 import ReceiptModal from "./ReceiptModal";
 import DrivingModal from "./DrivingModal";
 import ExportMenu from "./ExportMenu";
+import { MissingDays, dayStatus, wdLabel } from "./DayStatus";
 import { openDraft, clearDraft } from "../../../utils/drivingDraft";
 import StartMeterModal from "./StartMeterModal";
 import CardModal from "./CardModal";
@@ -76,6 +77,11 @@ export default function SalesContent({ viewAs = null, initialYear, initialMonth 
   const [monthStartMeter, setMonthStartMeter] = useState(0); // 지난달 마지막 미터기
   const [receipts, setReceipts] = useState([]);
   const [holidays, setHolidays] = useState({}); // 🏖 휴무 { "YYYY-MM-DD": 사유 } – 표시만 (입력은 막지 않음)
+
+  // 불러온 달 (안 쓴 날은 운행 · 휴무를 둘 다 받은 뒤에만 보여줌 – 잠깐 잘못 뜨지 않게)
+  const [loadedYm, setLoadedYm] = useState({ driving: "", holidays: "" });
+  // 이번 주가 두 달에 걸칠 때 옆 달 기록 { ym, dates, holidays }
+  const [sideMonth, setSideMonth] = useState(null);
 
   // 선택 날짜 관련
   const [selectedDate, setSelectedDate] = useState(TODAY);
@@ -219,9 +225,51 @@ export default function SalesContent({ viewAs = null, initialYear, initialMonth 
     nextMeter > 0 &&
     parseInt(drivingForm.meterReading) > nextMeter;
 
-  const enteredDates = new Set(monthDriving.map((d) => d.date));
+  // ── 안 쓴 날 알려주기 ──
+  const viewYm = `${year}-${pad2(month)}`;
+  // 이번 주가 보고 있는 달과 옆 달에 걸치면 옆 달도 확인 (예: 12/1 에 11/30 빠진 것)
+  const weekMonths = weekDays.map((d) => d.slice(0, 7));
+  const sideYm = (weekMonths.includes(viewYm) && weekMonths.find((ym) => ym !== viewYm)) || "";
+  const side = sideMonth?.ym === sideYm ? sideMonth : null;
+  useEffect(() => {
+    if (!sideYm) return undefined;
+    let alive = true;
+    const [y, m] = sideYm.split("-").map(Number);
+    Promise.all([api.getDriving(y, m), holidayApi.getMine(y, m)])
+      .then(([drv, off]) => {
+        if (!alive) return;
+        setSideMonth({
+          ym: sideYm,
+          dates: (drv.data || []).map((d) => d.date),
+          holidays: Object.fromEntries((off.data || []).map((h) => [h.date, h.reason])),
+        });
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [sideYm, api, holidayApi]);
+
+  const enteredDates = new Set([...monthDriving.map((d) => d.date), ...(side?.dates || [])]);
+  const allHolidays = { ...(side?.holidays || {}), ...holidays };
+  const monthReady = loadedYm.driving === viewYm && loadedYm.holidays === viewYm;
+  const statusOf = (d) => {
+    const ready = d.startsWith(viewYm) ? monthReady : side !== null && d.startsWith(sideYm);
+    return ready ? dayStatus(d, { entered: enteredDates, holidays: allHolidays, today: TODAY }) : "none";
+  };
+  // 알림: 본인이 지금 쓸 수 있는(안 잠긴) 날만
+  const missingDates = [...new Set([...dateOptions, ...weekDays])]
+    .sort()
+    .filter((d) => statusOf(d) === "missing" && isDateEditable(d));
+  const goToDate = (d) => {
+    const [y, m] = d.split("-").map(Number);
+    setYear(y);
+    setMonth(m);
+    setSelectedDate(d);
+  };
 
   const loadMonth = useCallback(async () => {
+    const ym = `${year}-${pad2(month)}`;
     try {
       const [lock, drv, rec, card] = await Promise.all([
         api.getLockStatus(year, month),
@@ -232,6 +280,7 @@ export default function SalesContent({ viewAs = null, initialYear, initialMonth 
       setIsLocked(lock.data.locked);
       setWeekLocks(lock.data.weekLocks || {});
       setMonthDriving(drv.data);
+      setLoadedYm((p) => ({ ...p, driving: ym }));
       setReceipts(rec.data);
       setMyCard(card.data.cardNumber);
       setNeedCard(!card.data.cardNumber);
@@ -243,7 +292,10 @@ export default function SalesContent({ viewAs = null, initialYear, initialMonth 
       // 🏖 휴무 (영업 휴무 탭에서 적은 날) - 실패해도 전체 영향 없음
       holidayApi
         .getMine(year, month)
-        .then((r) => setHolidays(Object.fromEntries((r.data || []).map((h) => [h.date, h.reason]))))
+        .then((r) => {
+          setHolidays(Object.fromEntries((r.data || []).map((h) => [h.date, h.reason])));
+          setLoadedYm((p) => ({ ...p, holidays: ym }));
+        })
         .catch(() => setHolidays({}));
     } catch {
       setError("데이터를 불러오지 못했습니다.");
@@ -661,7 +713,6 @@ export default function SalesContent({ viewAs = null, initialYear, initialMonth 
       {/* 헤더: 이름 · 카드번호 · 연/월 */}
       <div className="sl-page-head">
         <div>
-          <h2 className="sl-page-title">💼 영업 정산</h2>
           <p className="sl-page-sub">
             {viewAs?.name ? `${viewAs.name} (${username})` : username} {myCard ? `· ${myCard}` : ""}
           </p>
@@ -753,8 +804,9 @@ export default function SalesContent({ viewAs = null, initialYear, initialMonth 
       {/* ──── 운행일지 ──── */}
       {mainTab === "driving" && (
         <div>
+          <MissingDays dates={missingDates} onPick={goToDate} />
           {/* 날짜 선택 + 엑셀/인쇄 + 추가 버튼 */}
-          <div className="sl-toolbar">
+          <div className="sl-toolbar sl-day-toolbar">
             <select
               className="sl-select sl-grow"
               value={selectedDate}
@@ -767,9 +819,10 @@ export default function SalesContent({ viewAs = null, initialYear, initialMonth 
                   value={d}
                   style={{ color: isDateEditable(d) ? "inherit" : "#999" }}
                 >
-                  {month}월 {parseInt(d.split("-")[2])}일
-                  {d === TODAY ? " (오늘)" : ""}
-                  {enteredDates.has(d) ? " ●" : ""}
+                  {month}월 {parseInt(d.split("-")[2])}일 ({wdLabel(d)})
+                  {d === TODAY ? " 오늘" : ""}
+                  {enteredDates.has(d) ? " ✓ 입력함" : ""}
+                  {statusOf(d) === "missing" ? " ❗ 안 씀" : ""}
                   {holidays[d] !== undefined ? " 🏖 휴무" : ""}
                   {weekLocks[getWeekNumForDate(d)] === true ? " 🔒" : ""}
                 </option>

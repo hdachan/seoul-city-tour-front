@@ -1,0 +1,19 @@
+/* 👥 계정 관리 – 계정 표 */
+.ac-table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+.ac-btns { display: flex; gap: 6px; justify-content: flex-end; }
+.ac-btns > button { flex-shrink: 0; white-space: nowrap; }
+
+/* 휴대폰: 이름 아래 아이디(퇴사자는 역할 · 퇴사일까지), 오른쪽에 버튼 한 줄 */
+@media (max-width: 768px) {
+  .ac-table, .ac-table tbody { display: block; }
+  .ac-table colgroup, .ac-table thead { display: none; }
+  .ac-table tr { display: grid; grid-template-columns: auto 1fr auto; column-gap: 8px; align-items: center; padding: 10px 14px; }
+  .ac-table tbody tr:first-child { border-top: none !important; }
+  .ac-table td { padding: 0 !important; min-width: 0; overflow-wrap: anywhere; }
+  .ac-table td:nth-child(1) { grid-column: 1 / 3; grid-row: 1; font-size: 15px; }
+  .ac-table td:nth-child(2) { grid-column: 1 / 3; grid-row: 2; margin-top: 2px; }
+  .ac-table td:nth-child(3):not(:last-child) { grid-column: 1; grid-row: 3; margin-top: 4px; font-size: 12px; }
+  .ac-table td:nth-child(4):not(:last-child) { grid-column: 2; grid-row: 3; margin-top: 4px; font-size: 12px; }
+  .ac-table td:last-child { grid-column: 3; grid-row: 1 / span 3; }
+  .ac-btns > button { min-height: 38px; padding: 0 12px !important; font-size: 13px !important; }
+}

@@ -1228,7 +1228,7 @@ describe("영업 정산관리 – 👤 그 사람 화면으로 보기", () => {
   test("그 사람 이름으로 영업 정산 화면을 그대로 보여줌", async () => {
     await openAsUser();
     expect(salesViewAsApis).toHaveBeenCalledWith({ username: "kim" });
-    expect(screen.getByText("💼 영업 정산")).toBeInTheDocument();
+    expect(screen.getByText(/님 화면 그대로예요/)).toBeInTheDocument();
     expect(screen.getByText("김영업 (kim) · 1234-5678", { exact: false })).toBeInTheDocument();
     expect(await screen.findByText("이날은 휴무로 적은 날이에요")).toBeInTheDocument();
     expect(await screen.findByText("오늘 비고")).toBeInTheDocument();
@@ -1250,7 +1250,7 @@ describe("영업 정산관리 – 👤 그 사람 화면으로 보기", () => {
     expect(salesAdminApi.updateDriving).not.toHaveBeenCalled();
     const before = salesAdminApi.getDriving.mock.calls.length;
     fireEvent.click(screen.getByText("🛠 관리자 화면"));
-    expect(screen.queryByText("💼 영업 정산")).toBeNull();
+    expect(screen.queryByText(/님 화면 그대로예요/)).toBeNull();
     expect(screen.getByText("⛽ 주유 추가")).toBeInTheDocument();
     await waitFor(() => expect(salesAdminApi.getDriving.mock.calls.length).toBeGreaterThan(before));
   });

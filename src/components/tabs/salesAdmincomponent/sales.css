@@ -1122,15 +1122,9 @@
   flex-wrap: wrap;
   gap: 8px;
 }
-.sl-page-title {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--sl-text);
-}
 .sl-page-sub {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--sl-muted);
-  margin-top: 2px;
 }
 .sl-btn-group {
   display: flex;
@@ -1713,3 +1707,20 @@
 .sl-fuel-hist-table tfoot tr + tr td { background: #fdf2f8; }
 .sl-fuel-kind { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: #fef3c7; color: #92400e; white-space: nowrap; }
 .sl-fuel-kind.is-personal { background: #fce7f3; color: #9d174d; }
+
+/* ❗ 안 쓴 날 알림 (영업 정산 운행일지) */
+.sl-missing { background: #fef2f2; border: 1px solid #fca5a5; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+.sl-missing-title { font-size: 15px; font-weight: 700; color: #b91c1c; margin-bottom: 8px; }
+.sl-missing-list { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: #b91c1c; }
+.sl-missing-list > button {
+  min-height: 38px; padding: 0 12px; border: 1px solid #fca5a5; border-radius: 6px; background: #fff; color: #b91c1c;
+  font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.sl-missing-list > button:hover { background: #fee2e2; }
+.sl-missing-hint { margin-top: 8px; font-size: 12px; color: #7f1d1d; }
+
+/* 휴대폰: 날짜 한 줄, 운행 · 주유 추가 버튼은 다음 줄에 나란히 (영업 정산만) */
+@media (max-width: 768px) {
+  .sl-day-toolbar > .sl-grow { flex: 1 1 100%; width: 100%; }
+  .sl-day-toolbar > .sl-btn-primary { flex: 1; }
+}

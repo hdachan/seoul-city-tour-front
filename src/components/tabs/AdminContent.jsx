@@ -8,6 +8,7 @@ import {
   resignUser,
 } from "../../api/auth";
 import { getRoleFromToken } from "../../utils/tokenUtils";
+import "./AdminContent.css";
 
 const ROLE_COLORS = {
   ROLE_ADMIN: { label: "관리자", color: "#7c3aed", bg: "#ede9fe" },
@@ -381,24 +382,17 @@ export default function AdminContent() {
               </span>
             )}
           </div>
-          <table
-            style={{
-              width: "100%",
-              borderCollapse: "collapse",
-              fontSize: "13px",
-              tableLayout: "fixed",
-            }}
-          >
+          <table className="ac-table">
             <colgroup>
-              <col style={{ width: "34%" }} /> {/* 이름 */}
-              <col style={{ width: "34%" }} /> {/* 아이디 */}
-              <col style={{ width: "32%" }} /> {/* 버튼 */}
+              <col /> {/* 이름 */}
+              <col /> {/* 아이디 */}
+              <col style={{ width: "210px" }} /> {/* 버튼 */}
             </colgroup>
             <thead>
               <tr style={{ background: "#fafafa" }}>
                 <th style={thStyle}>이름</th>
                 <th style={thStyle}>아이디</th>
-                <th style={{ ...thStyle, width: "130px" }}></th>
+                <th style={thStyle}></th>
               </tr>
             </thead>
             <tbody>
@@ -421,13 +415,7 @@ export default function AdminContent() {
                     {u.username}
                   </td>
                   <td style={tdStyle}>
-                    <div
-                      style={{
-                        display: "flex",
-                        gap: "6px",
-                        justifyContent: "flex-end",
-                      }}
-                    >
+                    <div className="ac-btns">
                       <button onClick={() => openEdit(u)} style={editBtnStyle}>
                         수정
                       </button>
@@ -488,13 +476,13 @@ export default function AdminContent() {
             <span style={{ marginLeft: "auto", fontSize: "12px", color: "#6b7280" }}>{showResigned ? "접기 ▲" : "보기 ▼"}</span>
           </button>
           {showResigned && (
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px", tableLayout: "fixed" }}>
+            <table className="ac-table">
               <colgroup>
-                <col style={{ width: "24%" }} />
-                <col style={{ width: "24%" }} />
+                <col />
+                <col />
                 <col style={{ width: "16%" }} />
                 <col style={{ width: "16%" }} />
-                <col style={{ width: "20%" }} />
+                <col style={{ width: "160px" }} />
               </colgroup>
               <thead>
                 <tr style={{ background: "#fafafa" }}>
@@ -513,7 +501,7 @@ export default function AdminContent() {
                     <td style={tdStyle}>{getRoleMeta(u.role, allRoles).label}</td>
                     <td style={tdStyle}>{dotDate(u.resignedAt)}</td>
                     <td style={tdStyle}>
-                      <div style={{ display: "flex", gap: "6px", justifyContent: "flex-end" }}>
+                      <div className="ac-btns">
                         <button onClick={() => handleRehire(u)} style={editBtnStyle}>
                           복귀
                         </button>
