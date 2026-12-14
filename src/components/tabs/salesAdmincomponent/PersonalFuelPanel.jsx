@@ -9,11 +9,6 @@ const fmtL = (n) =>
     maximumFractionDigits: 1,
   });
 
-const BASIS_LABEL = {
-  month: "이번 달 기준",
-  overall: "이번 달 주유 기록이 없어 전체 기간 평균으로 계산",
-};
-
 export default function PersonalFuelPanel({ balance }) {
   const cur = balance?.current;
 
@@ -27,51 +22,16 @@ export default function PersonalFuelPanel({ balance }) {
   } else {
     body = (
       <>
-        {cur.personalKm === 0 ? (
-          <Notice>이번 달 개인사용 기록이 없습니다.</Notice>
-        ) : cur.needUnknown ? (
+        {/* 계산이 안 되는 달만 이유를 알려줌 (아니면 0 으로 잘못 보임) */}
+        {cur.personalKm > 0 && cur.needUnknown && (
           <Notice warn>
             개인사용 {fmt(cur.personalKm)}km가 있지만 평균연비를 계산할 주유
             기록(주유량 L)이 없어 넣어야 할 양을 계산하지 못했습니다.
           </Notice>
-        ) : (
-          // 넣어야 할 개인주유 (강조)
-          <div
-            style={{
-              background: "#ede9fe",
-              border: "1.5px solid #c4b5fd",
-              borderRadius: "10px",
-              padding: "16px",
-              textAlign: "center",
-            }}
-          >
-            <div style={{ fontSize: "13px", fontWeight: 700, color: "#6d28d9" }}>
-              ⛽ 넣어야 할 개인주유
-            </div>
-            <div
-              style={{
-                fontSize: "32px",
-                fontWeight: 800,
-                color: "#5b21b6",
-                margin: "4px 0",
-              }}
-            >
-              {fmtL(cur.needL)}
-              <span
-                style={{ fontSize: "16px", fontWeight: 700, marginLeft: "4px" }}
-              >
-                L
-              </span>
-            </div>
-            <div style={{ fontSize: "11px", color: "#7c6aa8" }}>
-              개인사용 {fmt(cur.personalKm)}km ÷ 평균연비 {fmtL(cur.kmPerL)}km/L
-              ({BASIS_LABEL[cur.basis] || ""})
-            </div>
-          </div>
         )}
 
         {/* 이월 잔액 */}
-        <div style={{ marginTop: "12px" }}>
+        <div>
           <BalanceRow label="지난달에서 넘어온 양" value={balance.carriedIn} />
           <BalanceRow label="이번 달 넣어야 할 양" value={-cur.needL} />
           <BalanceRow label="이번 달 넣은 양" value={cur.putL} />

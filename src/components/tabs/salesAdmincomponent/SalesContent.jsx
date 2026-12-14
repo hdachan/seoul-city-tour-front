@@ -8,8 +8,8 @@ import { formatDrivingTime } from "./DrivingTimeFields";
 import SalesMonthlyStats from "./SalesMonthlyStats";
 import ReceiptModal from "./ReceiptModal";
 import DrivingModal from "./DrivingModal";
-import ExportMenu from "./ExportMenu";
-import { MissingDays, dayStatus, wdLabel } from "./DayStatus";
+import DayPicker from "./DayPicker";
+import { MissingDays, dayStatus, missingDays, useRecentDays } from "./DayStatus";
 import { openDraft, clearDraft } from "../../../utils/drivingDraft";
 import StartMeterModal from "./StartMeterModal";
 import CardModal from "./CardModal";
@@ -68,6 +68,12 @@ export default function SalesContent({ viewAs = null, initialYear, initialMonth 
   const [year, setYear] = useState(initialYear || now.getFullYear());
   const [month, setMonth] = useState(initialMonth || now.getMonth() + 1);
   const [mainTab, setMainTab] = useState("driving");
+  const [showExport, setShowExport] = useState(false); // 월간 통계 맨 아래 엑셀 · 인쇄 (접어 둠)
+  const exportRef = useRef(null);
+  useEffect(() => {
+    // 맨 아래 칸이라 펼쳤을 때 화면 안으로 보이게
+    if (showExport) exportRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [showExport]);
 
   const [isLocked, setIsLocked] = useState(false);
   const [weekLocks, setWeekLocks] = useState({}); // ← 이 줄 추가
@@ -77,11 +83,6 @@ export default function SalesContent({ viewAs = null, initialYear, initialMonth 
   const [monthStartMeter, setMonthStartMeter] = useState(0); // 지난달 마지막 미터기
   const [receipts, setReceipts] = useState([]);
   const [holidays, setHolidays] = useState({}); // 🏖 휴무 { "YYYY-MM-DD": 사유 } – 표시만 (입력은 막지 않음)
-
-  // 불러온 달 (안 쓴 날은 운행 · 휴무를 둘 다 받은 뒤에만 보여줌 – 잠깐 잘못 뜨지 않게)
-  const [loadedYm, setLoadedYm] = useState({ driving: "", holidays: "" });
-  // 이번 주가 두 달에 걸칠 때 옆 달 기록 { ym, dates, holidays }
-  const [sideMonth, setSideMonth] = useState(null);
 
   // 선택 날짜 관련
   const [selectedDate, setSelectedDate] = useState(TODAY);
@@ -225,42 +226,13 @@ export default function SalesContent({ viewAs = null, initialYear, initialMonth 
     nextMeter > 0 &&
     parseInt(drivingForm.meterReading) > nextMeter;
 
-  // ── 안 쓴 날 알려주기 ──
-  const viewYm = `${year}-${pad2(month)}`;
-  // 이번 주가 보고 있는 달과 옆 달에 걸치면 옆 달도 확인 (예: 12/1 에 11/30 빠진 것)
-  const weekMonths = weekDays.map((d) => d.slice(0, 7));
-  const sideYm = (weekMonths.includes(viewYm) && weekMonths.find((ym) => ym !== viewYm)) || "";
-  const side = sideMonth?.ym === sideYm ? sideMonth : null;
-  useEffect(() => {
-    if (!sideYm) return undefined;
-    let alive = true;
-    const [y, m] = sideYm.split("-").map(Number);
-    Promise.all([api.getDriving(y, m), holidayApi.getMine(y, m)])
-      .then(([drv, off]) => {
-        if (!alive) return;
-        setSideMonth({
-          ym: sideYm,
-          dates: (drv.data || []).map((d) => d.date),
-          holidays: Object.fromEntries((off.data || []).map((h) => [h.date, h.reason])),
-        });
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [sideYm, api, holidayApi]);
-
-  const enteredDates = new Set([...monthDriving.map((d) => d.date), ...(side?.dates || [])]);
-  const allHolidays = { ...(side?.holidays || {}), ...holidays };
-  const monthReady = loadedYm.driving === viewYm && loadedYm.holidays === viewYm;
-  const statusOf = (d) => {
-    const ready = d.startsWith(viewYm) ? monthReady : side !== null && d.startsWith(sideYm);
-    return ready ? dayStatus(d, { entered: enteredDates, holidays: allHolidays, today: TODAY }) : "none";
-  };
-  // 알림: 본인이 지금 쓸 수 있는(안 잠긴) 날만
-  const missingDates = [...new Set([...dateOptions, ...weekDays])]
-    .sort()
-    .filter((d) => statusOf(d) === "missing" && isDateEditable(d));
+  // ── 안 쓴 날 알려주기 (지난달 1일 ~ 어제, 보고 있는 달과 상관없이) ──
+  const { recent, reload: reloadRecent } = useRecentDays({ api, holidayApi, today: TODAY });
+  const enteredDates = new Set(monthDriving.map((d) => d.date));
+  const statusOf = (d) =>
+    recent && d >= recent.start
+      ? dayStatus(d, { ...recent, today: TODAY })
+      : dayStatus(d, { entered: enteredDates, holidays, today: TODAY, from: "" });
   const goToDate = (d) => {
     const [y, m] = d.split("-").map(Number);
     setYear(y);
@@ -269,7 +241,6 @@ export default function SalesContent({ viewAs = null, initialYear, initialMonth 
   };
 
   const loadMonth = useCallback(async () => {
-    const ym = `${year}-${pad2(month)}`;
     try {
       const [lock, drv, rec, card] = await Promise.all([
         api.getLockStatus(year, month),
@@ -280,7 +251,6 @@ export default function SalesContent({ viewAs = null, initialYear, initialMonth 
       setIsLocked(lock.data.locked);
       setWeekLocks(lock.data.weekLocks || {});
       setMonthDriving(drv.data);
-      setLoadedYm((p) => ({ ...p, driving: ym }));
       setReceipts(rec.data);
       setMyCard(card.data.cardNumber);
       setNeedCard(!card.data.cardNumber);
@@ -292,10 +262,7 @@ export default function SalesContent({ viewAs = null, initialYear, initialMonth 
       // 🏖 휴무 (영업 휴무 탭에서 적은 날) - 실패해도 전체 영향 없음
       holidayApi
         .getMine(year, month)
-        .then((r) => {
-          setHolidays(Object.fromEntries((r.data || []).map((h) => [h.date, h.reason])));
-          setLoadedYm((p) => ({ ...p, holidays: ym }));
-        })
+        .then((r) => setHolidays(Object.fromEntries((r.data || []).map((h) => [h.date, h.reason]))))
         .catch(() => setHolidays({}));
     } catch {
       setError("데이터를 불러오지 못했습니다.");
@@ -510,6 +477,7 @@ export default function SalesContent({ viewAs = null, initialYear, initialMonth 
       setShowModal(false);
       loadMonth();
       loadDay();
+      reloadRecent();
     } catch (err) {
       setError(err.response?.data?.error || "처리 실패");
     }
@@ -525,6 +493,7 @@ export default function SalesContent({ viewAs = null, initialYear, initialMonth 
       await api.deleteDriving(id);
       loadMonth();
       loadDay();
+      reloadRecent();
     } catch (err) {
       setError(err.response?.data?.error || "삭제 실패");
     }
@@ -713,9 +682,8 @@ export default function SalesContent({ viewAs = null, initialYear, initialMonth 
       {/* 헤더: 이름 · 카드번호 · 연/월 */}
       <div className="sl-page-head">
         <div>
-          <p className="sl-page-sub">
-            {viewAs?.name ? `${viewAs.name} (${username})` : username} {myCard ? `· ${myCard}` : ""}
-          </p>
+          <p className="sl-page-name">{viewAs?.name ? `${viewAs.name} (${username})` : author}</p>
+          {myCard && <p className="sl-page-sub">{myCard}</p>}
         </div>
         <div className="sl-btn-group">
           <select
@@ -792,42 +760,67 @@ export default function SalesContent({ viewAs = null, initialYear, initialMonth 
 
       {/* ──── 월간 통계 ──── */}
       {mainTab === "stats" && (
-        <SalesMonthlyStats
-          year={year}
-          month={month}
-          driving={monthDriving}
-          getPersonalFuelBalance={api.getPersonalFuelBalance}
-          receipts={receipts}
-        />
+        <>
+          <SalesMonthlyStats
+            year={year}
+            month={month}
+            driving={monthDriving}
+            getPersonalFuelBalance={api.getPersonalFuelBalance}
+            receipts={receipts}
+          />
+          <div className="sl-bulk-export">
+            <button
+              type="button"
+              className="sl-bulk-export-head"
+              aria-expanded={showExport}
+              onClick={() => setShowExport((o) => !o)}
+            >
+              📥 엑셀 · 인쇄 받기{" "}
+              <span className="sl-muted">{showExport ? "접기 ▲" : "펼치기 ▼"}</span>
+            </button>
+            {showExport && (
+              <div className="sl-export" ref={exportRef}>
+                {[
+                  ["운행일지", monthDriving.length, downloadDrivingExcel, printDriving],
+                  ["카드 사용", receipts.length, downloadReceiptExcel, printReceipt],
+                ].map(([label, count, onExcel, onPrint]) => (
+                  <div key={label} className="sl-export-row">
+                    <b>{label}</b>
+                    {count > 0 ? (
+                      <>
+                        <button type="button" aria-label={`${label} 엑셀`} onClick={onExcel}>
+                          엑셀 받기
+                        </button>
+                        <button type="button" aria-label={`${label} 인쇄`} onClick={onPrint}>
+                          인쇄
+                        </button>
+                      </>
+                    ) : (
+                      <span>{month}월 기록 없음</span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </>
       )}
 
       {/* ──── 운행일지 ──── */}
       {mainTab === "driving" && (
         <div>
-          <MissingDays dates={missingDates} onPick={goToDate} />
-          {/* 날짜 선택 + 엑셀/인쇄 + 추가 버튼 */}
+          <MissingDays dates={missingDays(recent, TODAY)} selected={selectedDate} onPick={goToDate} />
+          {/* 날짜 선택 + 추가 버튼 */}
           <div className="sl-toolbar sl-day-toolbar">
-            <select
-              className="sl-select sl-grow"
+            {/* 모든 날짜 선택 · 조회 가능, 입력 / 수정은 열린 주만 */}
+            <DayPicker
+              dates={dateOptions}
               value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value)}
-            >
-              {dateOptions.map((d) => (
-                // 모든 날짜 선택·조회 가능, 입력/수정은 열린 주만 (입력 불가 날짜는 회색)
-                <option
-                  key={d}
-                  value={d}
-                  style={{ color: isDateEditable(d) ? "inherit" : "#999" }}
-                >
-                  {month}월 {parseInt(d.split("-")[2])}일 ({wdLabel(d)})
-                  {d === TODAY ? " 오늘" : ""}
-                  {enteredDates.has(d) ? " ✓ 입력함" : ""}
-                  {statusOf(d) === "missing" ? " ❗ 안 씀" : ""}
-                  {holidays[d] !== undefined ? " 🏖 휴무" : ""}
-                  {weekLocks[getWeekNumForDate(d)] === true ? " 🔒" : ""}
-                </option>
-              ))}
-            </select>
+              onChange={setSelectedDate}
+              statusOf={statusOf}
+              lockedOf={(d) => isLocked || weekLocks[getWeekNumForDate(d)] === true}
+              today={TODAY}
+            />
             {canEditDay && (
               <>
                 <button className="sl-btn-primary" onClick={() => openAdd("업무")}>
@@ -842,9 +835,6 @@ export default function SalesContent({ viewAs = null, initialYear, initialMonth 
               <span className="sl-readonly-note">
                 {isWeekLocked ? "🔒 잠긴 주" : "입력 기간이 아닙니다"} (조회만)
               </span>
-            )}
-            {monthDriving.length > 0 && (
-              <ExportMenu onExcel={downloadDrivingExcel} onPrint={printDriving} />
             )}
           </div>
 
@@ -1088,7 +1078,7 @@ export default function SalesContent({ viewAs = null, initialYear, initialMonth 
       {/* ──── 법인카드 ──── */}
       {mainTab === "receipt" && (
         <div>
-          {/* 카드번호는 맨 위 이름 옆에 있음 / 엑셀 · 인쇄는 ⋯ 안에 */}
+          {/* 카드번호는 맨 위 이름 아래에 있음 / 엑셀 · 인쇄는 월간 통계 탭에 */}
           <div className="sl-receipt-head">
             <div className="sl-btn-group">
               {!isLocked && receiptDates.length > 0 && (
@@ -1100,9 +1090,6 @@ export default function SalesContent({ viewAs = null, initialYear, initialMonth 
                     ＋ 법인
                   </button>
                 </>
-              )}
-              {receipts.length > 0 && (
-                <ExportMenu onExcel={downloadReceiptExcel} onPrint={printReceipt} />
               )}
             </div>
           </div>

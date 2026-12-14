@@ -86,14 +86,8 @@ const lastExcel = () => {
   return { fileName, sheetName, rows: XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1 }), sheet: wb.Sheets[sheetName] };
 };
 
-// 영업 정산은 엑셀 · 인쇄가 ⋯ 메뉴 안에 있음 → 있으면 먼저 열기
-const openMore = () => {
-  const more = screen.queryByLabelText("엑셀 · 인쇄");
-  if (more) fireEvent.click(more);
-};
 const clickExport = async (label) => {
   await screen.findAllByText(/명동|식당|내역/);
-  openMore();
   fireEvent.click(await screen.findByText(label));
 };
 
@@ -115,7 +109,20 @@ async function collect(openReceiptTab) {
 async function salesOutput() {
   render(<SalesContent />);
   await screen.findAllByText("명동", undefined, { timeout: 3000 });
-  return collect(() => fireEvent.click(screen.getByText("💳 카드 사용")));
+  // 영업 정산은 엑셀 · 인쇄가 월간 통계 탭에 있음
+  fireEvent.click(screen.getByText("📊 월간 통계"));
+  fireEvent.click(screen.getByText(/엑셀 · 인쇄 받기/));
+  const out = {};
+  const click = (label) => fireEvent.click(screen.getByLabelText(label));
+  click("운행일지 엑셀");
+  out.drivingExcel = lastExcel();
+  click("운행일지 인쇄");
+  out.drivingPrint = printed.at(-1);
+  click("카드 사용 엑셀");
+  out.receiptExcel = lastExcel();
+  click("카드 사용 인쇄");
+  out.receiptPrint = printed.at(-1);
+  return out;
 }
 
 test("영업 정산 – 엑셀 · 인쇄 결과", async () => {
@@ -137,19 +144,18 @@ test("영업 정산관리 – 같은 사람 · 같은 달이면 영업 정산과
   expect(printed).toHaveLength(4);
 });
 
-test("영업 정산 – 엑셀 · 인쇄는 ⋯ 안에 숨김, 카드 사용 탭에 카드번호 줄 없음", async () => {
+test("영업 정산 – 엑셀 · 인쇄는 월간 통계 탭에만, 이름과 카드번호는 따로 한 줄씩", async () => {
   render(<SalesContent />);
   await screen.findAllByText("명동", undefined, { timeout: 3000 });
-  expect(screen.queryByText("📥 엑셀")).toBeNull();
-  fireEvent.click(screen.getByLabelText("엑셀 · 인쇄"));
-  expect(screen.getByText("📥 엑셀")).toBeInTheDocument();
-  // 바깥 누르면 닫힘
-  fireEvent.mouseDown(document.body);
-  expect(screen.queryByText("📥 엑셀")).toBeNull();
-
+  expect(screen.getByText("1234-5678").className).toBe("sl-page-sub");
+  expect(screen.queryByText(/엑셀 · 인쇄 받기/)).toBeNull();
   fireEvent.click(screen.getByText("💳 카드 사용"));
-  await screen.findAllByLabelText("엑셀 · 인쇄");
-  expect(screen.queryByText(/카드번호:/)).toBeNull();
+  expect(screen.queryByText(/엑셀 · 인쇄 받기/)).toBeNull();
+  fireEvent.click(screen.getByText("📊 월간 통계"));
+  // 처음에는 접혀 있고 누르면 펼쳐짐
+  expect(screen.queryByText("엑셀 받기")).toBeNull();
+  fireEvent.click(screen.getByText(/엑셀 · 인쇄 받기/));
+  expect(screen.getAllByText("엑셀 받기")).toHaveLength(2);
 });
 
 // ───────────── 📈 영업 정산 통계 – 한꺼번에 받기 ─────────────

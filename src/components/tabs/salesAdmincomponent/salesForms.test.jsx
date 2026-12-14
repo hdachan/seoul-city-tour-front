@@ -364,14 +364,16 @@ describe("영업 정산 – 입력 가능 날짜", () => {
     salesApi.getLockStatus.mockImplementation(() =>
       ok({ locked: false, weekLocks: { 1: true, 2: true, 3: false, 4: false, 5: true } }),
     );
-  const daySelect = () =>
-    screen.getAllByRole("combobox").find((el) => [...el.options].some((o) => o.value === "2026-10-15"));
+  const dayBtn = () => document.querySelector(".sl-day-btn");
   async function openAt(date) {
     render(<SalesContent />);
     await screen.findAllByText("명동", undefined, { timeout: 3000 });
     if (date) {
       await act(async () => {
-        fireEvent.change(daySelect(), { target: { value: date } });
+        fireEvent.click(dayBtn());
+      });
+      await act(async () => {
+        fireEvent.click(document.querySelector(`.sl-day-list [data-date="${date}"]`));
       });
     }
   }
@@ -412,11 +414,11 @@ describe("영업 정산 – 입력 가능 날짜", () => {
   test("운행 추가에서 다른 날짜를 고르면 뒤 화면도 그 날짜로 이동 · 저장 후에도 그 날짜", async () => {
     reopenWeek3();
     await openAt();
-    expect(daySelect().value).toBe("2026-10-22");
+    expect(dayBtn().dataset.date).toBe("2026-10-22");
     fireEvent.click(screen.getByText("＋ 운행 추가"));
     await waitFor(() => expect(modal()).not.toBeNull());
     pickDate("2026-10-15");
-    await waitFor(() => expect(daySelect().value).toBe("2026-10-15"));
+    await waitFor(() => expect(dayBtn().dataset.date).toBe("2026-10-15"));
     // 미터기 기준도 고른 날짜로 다시 불러옴
     await waitFor(() => expect(salesApi.getDrivingDate).toHaveBeenLastCalledWith("2026-10-15"));
     expect(salesApi.getPrevMeter).toHaveBeenCalledWith("2026-10-15");
@@ -424,7 +426,7 @@ describe("영업 정산 – 입력 가능 날짜", () => {
     await submit();
     expect(salesApi.addDriving.mock.calls[0][0].date).toBe("2026-10-15");
     expect(modal()).toBeNull();
-    expect(daySelect().value).toBe("2026-10-15");
+    expect(dayBtn().dataset.date).toBe("2026-10-15");
   });
 
   test("이번 주 → 입력 가능 (날짜 목록: 이번 주만 고를 수 있고 1~18일은 🔒)", async () => {
@@ -1229,7 +1231,8 @@ describe("영업 정산관리 – 👤 그 사람 화면으로 보기", () => {
     await openAsUser();
     expect(salesViewAsApis).toHaveBeenCalledWith({ username: "kim" });
     expect(screen.getByText(/님 화면 그대로예요/)).toBeInTheDocument();
-    expect(screen.getByText("김영업 (kim) · 1234-5678", { exact: false })).toBeInTheDocument();
+    expect(screen.getByText("김영업 (kim)")).toBeInTheDocument();
+    expect(screen.getByText("1234-5678")).toBeInTheDocument();
     expect(await screen.findByText("이날은 휴무로 적은 날이에요")).toBeInTheDocument();
     expect(await screen.findByText("오늘 비고")).toBeInTheDocument();
     expect(salesApi.getDriving).toHaveBeenCalledWith(2026, 10);

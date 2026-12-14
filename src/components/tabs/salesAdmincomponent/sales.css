@@ -1122,9 +1122,19 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+.sl-page-name {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #111827;
+}
 .sl-page-sub {
+  margin-top: 2px;
   font-size: 13px;
-  color: var(--sl-muted);
+  font-weight: 500;
+  color: #4b5563;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .sl-btn-group {
   display: flex;
@@ -1708,19 +1718,67 @@
 .sl-fuel-kind { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: #fef3c7; color: #92400e; white-space: nowrap; }
 .sl-fuel-kind.is-personal { background: #fce7f3; color: #9d174d; }
 
-/* ❗ 안 쓴 날 알림 (영업 정산 운행일지) */
-.sl-missing { background: #fef2f2; border: 1px solid #fca5a5; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
-.sl-missing-title { font-size: 15px; font-weight: 700; color: #b91c1c; margin-bottom: 8px; }
-.sl-missing-list { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: #b91c1c; }
+/* 안 쓴 날 알림 (영업 정산 운행일지) */
+.sl-missing { background: #fff; border: 1px solid #fca5a5; border-radius: 6px; margin-bottom: 12px; overflow: hidden; }
+.sl-missing-title { display: flex; align-items: center; padding: 10px 12px; background: #fef2f2; border-bottom: 1px solid #fecaca; font-size: 15px; font-weight: 700; color: #b91c1c; }
+.sl-missing-more { margin-left: auto; padding: 2px 0; border: none; background: none; color: #1557b0; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.sl-missing-list { padding: 12px 12px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 6px; }
 .sl-missing-list > button {
-  min-height: 38px; padding: 0 12px; border: 1px solid #fca5a5; border-radius: 6px; background: #fff; color: #b91c1c;
-  font-size: 13px; font-weight: 700; cursor: pointer;
+  height: 36px; padding: 0; border: 1px solid #fca5a5; border-radius: 4px; background: #fff; color: #b91c1c;
+  font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; white-space: nowrap;
 }
-.sl-missing-list > button:hover { background: #fee2e2; }
-.sl-missing-hint { margin-top: 8px; font-size: 12px; color: #7f1d1d; }
+.sl-missing-list > button[aria-pressed="true"] { border-color: #1557b0; box-shadow: inset 0 0 0 1px #1557b0; }
+.sl-missing-hint { padding: 10px 12px; font-size: 12px; color: #6b7280; }
 
 /* 휴대폰: 날짜 한 줄, 운행 · 주유 추가 버튼은 다음 줄에 나란히 (영업 정산만) */
 @media (max-width: 768px) {
   .sl-day-toolbar > .sl-grow { flex: 1 1 100%; width: 100%; }
   .sl-day-toolbar > .sl-btn-primary { flex: 1; }
+  .sl-page-head { flex-wrap: nowrap; }
+  .sl-page-head > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+  .sl-page-head > .sl-btn-group { flex-shrink: 0; flex-wrap: nowrap; }
+}
+
+/* 📅 날짜 고르기 – 입력함 초록 · 휴무 노랑 · 미입력 빨강 · 잠김 회색 */
+.sl-day { position: relative; min-width: 220px; }
+.sl-day-btn, .sl-day-list > button {
+  display: flex; align-items: center; gap: 10px; width: 100%; background: #fff; color: #111827; font-size: 14px;
+  font-variant-numeric: tabular-nums; text-align: left; cursor: pointer;
+}
+.sl-day-btn { height: 38px; padding: 0 12px; border: 1.5px solid #d8dce3; border-radius: 7px; }
+.sl-day-btn[aria-expanded="true"] { border-color: #1557b0; }
+.sl-day-arrow { margin-left: auto; color: #6b7280; }
+.sl-day-date { display: grid; grid-template-columns: 36px 36px 28px; }
+.sl-day-num { text-align: right; padding-right: 5px; }
+.sl-day-st { min-width: 54px; font-size: 12px; font-weight: 700; text-align: center; }
+.sl-day-st:not(:empty) { padding: 2px 0; border-radius: 4px; }
+.sl-day-st.is-done { background: #ecfdf5; color: #047857; }
+.sl-day-st.is-off { background: #fef3c7; color: #92400e; }
+.sl-day-st.is-missing { background: #fee2e2; color: #b91c1c; }
+.sl-day-btn .sl-day-st:empty { display: none; }
+.sl-day-tag { font-size: 12px; font-weight: 600; color: #1557b0; }
+.sl-day-list {
+  position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 40; max-height: 330px; overflow-y: auto;
+  background: #fff; border: 1px solid #d1d5db; border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+}
+.sl-day-list > button { height: 38px; padding: 0 12px; border: none; border-bottom: 1px solid #f3f4f6; }
+.sl-day-list > button:hover { background: #f8fafc; }
+.sl-day-list > button[aria-selected="true"] { background: #e8f0fe; font-weight: 700; }
+.sl-day-list > .is-locked { color: #9ca3af; }
+.sl-day-list > .is-locked .sl-day-st:not(:empty) { opacity: 0.55; }
+.sl-day-list > .is-locked .sl-day-tag { color: #9ca3af; }
+
+/* 엑셀 · 인쇄 (영업 정산 월간 통계 맨 아래) */
+.sl-export { scroll-margin-bottom: 96px; display: flex; flex-wrap: wrap; border-top: 1px solid #eef0f3; }
+.sl-export-row { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 9px 14px; font-size: 13px; color: #6b7280; }
+.sl-export-row b { min-width: 60px; color: #111827; }
+.sl-export-row > button {
+  height: 34px; padding: 0 14px; border: 1px solid #d1d5db; border-radius: 4px; background: #fff; color: #1557b0;
+  font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.sl-export-row > button:hover { background: #f3f6fb; border-color: #1557b0; }
+@media (max-width: 768px) {
+  .sl-export-row { width: 100%; }
+  .sl-export-row + .sl-export-row { border-top: 1px solid #eef0f2; }
+  .sl-export-row > button { flex: 1; height: 38px; }
 }
