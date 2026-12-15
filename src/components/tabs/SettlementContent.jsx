@@ -21,6 +21,7 @@ import {
   saveSettlementStatus,
 } from "../../api/auth";
 import MoneyInput from "./MoneyInput";
+import "./SettlementContent.css";
 
 // 국적 고르기 칸에 뜨는 보기 (직접 적어도 됨)
 const COUNTRIES = ["한국", "일본", "중국", "대만", "홍콩", "미국", "싱가포르", "태국", "베트남", "필리핀", "말레이시아", "인도네시아"];
@@ -43,6 +44,12 @@ export default function SettlementContent() {
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth() + 1);
   const [subTab, setSubTab] = useState("monthly");
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   const [platforms, setPlatforms] = useState([]);
   const [rows, setRows] = useState([]);
@@ -168,6 +175,99 @@ export default function SettlementContent() {
       ? { background: "#dbeafe", color: "#1e40af" }
       : { background: "#d1fae5", color: "#065f46" };
 
+  const regionTag = (region) => (
+    <span
+      style={{
+        fontSize: "11px",
+        fontWeight: 600,
+        padding: "3px 8px",
+        borderRadius: "99px",
+        ...regionBadge(region),
+      }}
+    >
+      {region || "국내"}
+    </span>
+  );
+
+  // 휴대폰: 업체 하나 = 카드 하나
+  const monthlyCard = (r) => {
+    const isEditing = editingId === r.platformId;
+    return (
+      <div key={r.platformId} className={`st-card${isEditing ? " editing" : ""}`}>
+        <div className="st-card-top">
+          <div style={{ minWidth: 0 }}>
+            <div className="st-card-name">{r.name}</div>
+            <div className="st-card-region">
+              {regionTag(r.region)}
+              {r.country && <span style={{ marginLeft: "6px" }}>{r.country}</span>}
+            </div>
+          </div>
+          {!isEditing && (
+            <div className={`st-card-money${r.amount ? "" : " none"}`}>
+              {r.amount ? fmt(r.amount) : "미입력"}
+            </div>
+          )}
+        </div>
+        {isEditing ? (
+          <div className="st-form">
+            <div>
+              <label>금액</label>
+              <MoneyInput
+                value={editValues.amount}
+                ariaLabel={`${r.name} 금액`}
+                onChange={(amount) => setEditValues((v) => ({ ...v, amount }))}
+              />
+            </div>
+            <div>
+              <label htmlFor={`st-memo-${r.platformId}`}>비고</label>
+              <input
+                id={`st-memo-${r.platformId}`}
+                className="st-memo-input"
+                type="text"
+                value={editValues.memo}
+                placeholder="메모 (선택)"
+                onChange={(e) => setEditValues((v) => ({ ...v, memo: e.target.value }))}
+              />
+            </div>
+            <div className="st-card-btns" style={{ marginTop: 0 }}>
+              <button type="button" className="st-cancel" onClick={() => setEditingId(null)}>
+                취소
+              </button>
+              <button type="button" className="st-save" disabled={saving} onClick={() => handleSave(r)}>
+                저장
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            {r.memo && <div className="st-card-memo">{r.memo}</div>}
+            <div className="st-card-btns">
+              <button
+                type="button"
+                className="st-status"
+                aria-pressed={!!r.invoiceIssued}
+                onClick={() => toggleStatus(r, "invoiceIssued")}
+              >
+                {r.invoiceIssued ? "✓ 인보이스 발행" : "인보이스 미발행"}
+              </button>
+              <button
+                type="button"
+                className="st-status"
+                aria-pressed={!!r.paid}
+                onClick={() => toggleStatus(r, "paid")}
+              >
+                {r.paid ? "✓ 결제됨" : "미결제"}
+              </button>
+              <button type="button" className="st-edit" onClick={() => startEdit(r)}>
+                수정
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    );
+  };
+
   // 통계 - 월별 × 업체별 스택 데이터
   const platformNames = platforms.map((p) => p.name);
   const monthlyChartData = Array.from({ length: 12 }, (_, i) => {
@@ -251,43 +351,16 @@ export default function SettlementContent() {
   ];
 
   return (
-    <div
-      style={{
-        display: "flex",
-        gap: "16px",
-        width: "100%",
-        minHeight: "500px",
-      }}
-    >
-      {/* 사이드바 */}
-      <div style={{ width: "160px", flexShrink: 0 }}>
-        <div
-          style={{
-            background: "#fff",
-            borderRadius: "12px",
-            overflow: "hidden",
-            boxShadow: "0 1px 4px rgba(0,0,0,0.07)",
-          }}
-        >
+    <div className="st">
+      {/* PC: 왼쪽 메뉴 / 휴대폰: 위쪽 탭 */}
+      <div className="st-side">
+        <div className="st-side-box">
           {subTabs.map((t) => (
             <button
               key={t.id}
+              type="button"
+              aria-pressed={subTab === t.id}
               onClick={() => setSubTab(t.id)}
-              style={{
-                width: "100%",
-                padding: "13px 16px",
-                border: "none",
-                textAlign: "left",
-                fontSize: "13px",
-                fontWeight: subTab === t.id ? 600 : 400,
-                cursor: "pointer",
-                background: subTab === t.id ? "#eff6ff" : "#fff",
-                color: subTab === t.id ? "#1d4ed8" : "#555",
-                borderLeft:
-                  subTab === t.id
-                    ? "3px solid #1d4ed8"
-                    : "3px solid transparent",
-              }}
             >
               {t.label}
             </button>
@@ -296,7 +369,7 @@ export default function SettlementContent() {
       </div>
 
       {/* 컨텐츠 */}
-      <div style={{ flex: 1, minWidth: 0 }}>
+      <div className="st-main">
         {error && (
           <div className="alert alert-error" onClick={() => setError("")}>
             ⚠ {error}
@@ -311,18 +384,7 @@ export default function SettlementContent() {
         {/* 월별 정산 */}
         {subTab === "monthly" && (
           <div>
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "10px",
-                marginBottom: "1rem",
-                background: "#fff",
-                padding: "12px 16px",
-                borderRadius: "12px",
-                boxShadow: "0 1px 4px rgba(0,0,0,0.07)",
-              }}
-            >
+            <div className="st-filter">
               <select
                 value={year}
                 onChange={(e) => setYear(Number(e.target.value))}
@@ -345,11 +407,11 @@ export default function SettlementContent() {
                   </option>
                 ))}
               </select>
-              <span style={{ fontSize: "12px", color: "#888" }}>
+              <span className="st-count">
                 {rows.filter((r) => r.hasData).length}/{rows.length}개 입력됨
               </span>
               {rows.length > 0 && (
-                <span style={{ fontSize: "12px", color: "#888", marginLeft: "auto" }}>
+                <span className="st-left">
                   인보이스 미발행{" "}
                   <b style={{ color: rows.some((r) => !r.invoiceIssued) ? "#b45309" : "#059669" }}>
                     {rows.filter((r) => !r.invoiceIssued).length}곳
@@ -394,6 +456,11 @@ export default function SettlementContent() {
                 </span>
               </div>
             )}
+            {isMobile && rows.length === 0 && (
+              <div className="st-empty">업체를 먼저 추가해주세요.</div>
+            )}
+            {isMobile && rows.map(monthlyCard)}
+            {!isMobile && (
             <div
               style={{
                 background: "#fff",
@@ -609,23 +676,44 @@ export default function SettlementContent() {
                 </tbody>
               </table>
             </div>
+            )}
           </div>
         )}
 
         {/* 업체 관리 */}
         {subTab === "manage" && (
           <div>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "flex-end",
-                marginBottom: "1rem",
-              }}
-            >
+            <div className="st-add">
               <button onClick={openAdd} className="btn-primary">
                 ＋ 업체 추가
               </button>
             </div>
+            {isMobile && platforms.length === 0 && (
+              <div className="st-empty">등록된 업체가 없습니다.</div>
+            )}
+            {isMobile &&
+              platforms.map((p) => (
+                <div key={p.id} className="st-card">
+                  <div className="st-card-top" style={{ alignItems: "center" }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div className="st-card-name">{p.name}</div>
+                      <div className="st-card-region">
+                        {regionTag(p.region)}
+                        {p.country && <span style={{ marginLeft: "6px" }}>{p.country}</span>}
+                      </div>
+                    </div>
+                    <div className="st-card-btns" style={{ marginTop: 0 }}>
+                      <button type="button" className="st-edit" onClick={() => openEdit(p)}>
+                        수정
+                      </button>
+                      <button type="button" className="st-del" onClick={() => handleDeletePlatform(p.id, p.name)}>
+                        삭제
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            {!isMobile && (
             <div
               style={{
                 background: "#fff",
@@ -713,6 +801,7 @@ export default function SettlementContent() {
                 </tbody>
               </table>
             </div>
+            )}
           </div>
         )}
 
@@ -814,7 +903,12 @@ export default function SettlementContent() {
                       data={monthlyChartData}
                       margin={{ top: 0, right: 10, left: 0, bottom: 0 }}
                     >
-                      <XAxis dataKey="month" tick={{ fontSize: 11 }} />
+                      <XAxis
+                        dataKey="month"
+                        tick={{ fontSize: 11 }}
+                        interval={0}
+                        tickFormatter={(v) => (isMobile ? v.replace("월", "") : v)}
+                      />
                       <YAxis
                         tickFormatter={(v) =>
                           v >= 10000 ? (v / 10000).toFixed(0) + "만" : v
@@ -872,13 +966,7 @@ export default function SettlementContent() {
               )}
             </div>
 
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "1fr 1fr",
-                gap: "16px",
-              }}
-            >
+            <div className="st-charts">
               {/* 파이 */}
               <div
                 style={{
@@ -911,7 +999,7 @@ export default function SettlementContent() {
                   </div>
                 ) : (
                   <>
-                    <ResponsiveContainer width="100%" height={180}>
+                    <ResponsiveContainer width="100%" height={210}>
                       <PieChart>
                         <Pie
                           data={platformTotals}
@@ -919,7 +1007,7 @@ export default function SettlementContent() {
                           nameKey="name"
                           cx="50%"
                           cy="50%"
-                          outerRadius={70}
+                          outerRadius={66}
                           label={({ percent }) =>
                             `${(percent * 100).toFixed(0)}%`
                           }

@@ -1,0 +1,59 @@
+/* 💰 업체별 정산 – PC 는 왼쪽 메뉴 + 표, 휴대폰은 위쪽 탭 + 업체별 카드 */
+.st { display: flex; gap: 16px; width: 100%; min-height: 500px; }
+.st-side { width: 160px; flex-shrink: 0; }
+.st-side-box { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.07); }
+.st-side-box > button {
+  width: 100%; padding: 13px 16px; border: none; border-left: 3px solid transparent; background: #fff; color: #555;
+  font-size: 13px; text-align: left; cursor: pointer;
+}
+.st-side-box > button[aria-pressed="true"] { background: #eff6ff; border-left-color: #1d4ed8; color: #1d4ed8; font-weight: 600; }
+.st-main { flex: 1; min-width: 0; }
+
+.st-filter { display: flex; align-items: center; gap: 10px; margin-bottom: 1rem; padding: 12px 16px; background: #fff; border-radius: 12px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.07); }
+.st-count { font-size: 12px; color: #888; }
+.st-left { margin-left: auto; font-size: 12px; color: #888; }
+.st-add { display: flex; justify-content: flex-end; margin-bottom: 1rem; }
+.st-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+/* 휴대폰 카드 */
+.st-empty { padding: 36px 12px; text-align: center; color: #9ca3af; font-size: 14px; background: #fff; border: 1px solid #e5e7eb; border-radius: 6px; }
+.st-card { margin-bottom: 10px; padding: 12px; background: #fff; border: 1px solid #d1d5db; border-radius: 6px; }
+.st-card.editing { border-color: #1557b0; }
+.st-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.st-card-name { min-width: 0; font-size: 16px; font-weight: 700; color: #111827; overflow-wrap: anywhere; }
+.st-card-region { margin-top: 5px; font-size: 13px; color: #374151; }
+.st-card-money { flex-shrink: 0; text-align: right; white-space: nowrap; font-size: 17px; font-weight: 700; color: #1557b0; }
+.st-card-money.none { font-size: 14px; font-weight: 400; color: #9ca3af; }
+.st-card-memo { margin-top: 9px; font-size: 13px; color: #4b5563; overflow-wrap: anywhere; }
+.st-card-btns { display: flex; gap: 8px; margin-top: 11px; }
+.st-card-btns > button { min-height: 42px; border-radius: 5px; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.st-status { flex: 1; min-width: 0; padding: 0 4px; border: 1px solid #d1d5db; background: #fff; color: #4b5563; }
+.st-status[aria-pressed="true"] { border-color: #6ee7b7; background: #ecfdf5; color: #047857; }
+.st-edit { padding: 0 14px; border: 1px solid #bfdbfe; background: #eff6ff; color: #1557b0; }
+.st-del { padding: 0 14px; border: 1px solid #fca5a5; background: #fff; color: #dc2626; }
+.st-form { display: grid; gap: 10px; margin-top: 12px; }
+.st-form label { display: block; margin-bottom: 5px; font-size: 13px; font-weight: 600; color: #374151; }
+.st-form .money-input { width: 100%; }
+.st-form .money-input input { height: 44px; padding-left: 12px; border: 1px solid #d1d5db; border-radius: 5px; }
+.st-memo-input { width: 100%; height: 44px; padding: 0 12px; border: 1px solid #d1d5db; border-radius: 5px; font-size: 16px; box-sizing: border-box; }
+.st-save { flex: 2; border: none; background: #1557b0; color: #fff; }
+.st-save:disabled { opacity: 0.6; }
+.st-cancel { flex: 1; border: 1px solid #d1d5db; background: #fff; color: #374151; }
+
+@media (max-width: 767px) {
+  .st { flex-direction: column; gap: 12px; min-height: 0; }
+  .st-side { width: 100%; }
+  .st-side-box { display: flex; border: 1px solid #d1d5db; border-radius: 6px; box-shadow: none; }
+  .st-side-box > button { padding: 11px 2px; border-left: none; text-align: center; font-weight: 600; white-space: nowrap; }
+  .st-side-box > button[aria-pressed="true"] { background: #1557b0; color: #fff; }
+  .st-main { width: 100%; flex: none; }
+
+  .st-filter { flex-wrap: wrap; gap: 8px; padding: 12px; border: 1px solid #e5e7eb; border-radius: 6px; box-shadow: none; }
+  .st-filter > select { flex: 1 1 40%; height: 42px; font-size: 16px !important; }
+  .st-count, .st-left { margin-top: 4px; font-size: 13px; color: #4b5563; }
+  .st-add > button { width: 100%; min-height: 44px; }
+  .st-charts { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+
+  /* 입력창: 글자 16px 이상이라야 아이폰에서 화면이 확대되지 않음 */
+  .st .modal input, .st .money-input input { font-size: 16px; }
+}
