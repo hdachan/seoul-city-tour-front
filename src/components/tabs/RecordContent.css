@@ -1,0 +1,64 @@
+/* 📋 운행 기록 – PC 는 왼쪽 메뉴 + 표, 휴대폰은 위쪽 탭 + 카드 목록 */
+.rc { display: flex; gap: 16px; width: 100%; min-height: 500px; }
+.rc-side { width: 150px; flex-shrink: 0; }
+.rc-side-box { background: #fff; border-radius: 10px; overflow: hidden; border: 1px solid #e8eaed; }
+.rc-side-box > button {
+  width: 100%; padding: 12px 16px; border: none; border-left: 3px solid transparent; background: #fff; color: #555;
+  font-size: 13px; text-align: left; cursor: pointer;
+}
+.rc-side-box > button[aria-pressed="true"] { background: #e8f0fe; border-left-color: #1557b0; color: #1557b0; font-weight: 600; }
+.rc-main { flex: 1; min-width: 0; }
+
+.rc-filter { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; padding: 12px 16px; background: #fff; border: 1px solid #e8eaed; border-radius: 10px; }
+.rc-sum { display: flex; gap: 16px; margin-left: 8px; font-size: 13px; color: #555; }
+.rc-sum strong { color: #1557b0; }
+.rc-acts { display: flex; gap: 8px; margin-left: auto; }
+
+.rc-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 1.2rem; }
+.rc-pies { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+
+.rc-menu { position: relative; }
+.rc-menu-btn { background: none; border: none; cursor: pointer; font-size: 16px; color: #888; padding: 2px 6px; border-radius: 4px; line-height: 1; }
+
+/* 휴대폰 카드 목록 (날짜별로 묶음) */
+.rc-empty { padding: 36px 12px; text-align: center; color: #9ca3af; font-size: 14px; background: #fff; border: 1px solid #e5e7eb; border-radius: 6px; }
+.rc-day { margin-bottom: 12px; background: #fff; border: 1px solid #d1d5db; border-radius: 6px; }
+.rc-day-head {
+  display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; background: #f3f4f6;
+  border-bottom: 1px solid #e5e7eb; border-radius: 6px 6px 0 0; font-size: 14px; font-weight: 700; color: #111827;
+}
+.rc-day-head span { font-size: 13px; font-weight: 600; color: #4b5563; }
+.rc-item { display: flex; align-items: flex-start; gap: 8px; padding: 11px 4px 11px 12px; border-bottom: 1px solid #eef0f2; }
+.rc-item:last-child { border-bottom: none; }
+.rc-item-body { flex: 1; min-width: 0; }
+.rc-item-name { font-size: 15px; font-weight: 600; color: #111827; overflow-wrap: anywhere; }
+.rc-item-price { margin-top: 3px; font-size: 12px; color: #6b7280; }
+.rc-item-memo { margin-top: 5px; font-size: 13px; color: #4b5563; overflow-wrap: anywhere; }
+.rc-item-side { text-align: right; white-space: nowrap; }
+.rc-item-total { font-size: 15px; font-weight: 700; color: #1557b0; }
+.rc-item-count { margin-top: 3px; font-size: 13px; color: #374151; }
+.rc-item .rc-menu-btn { min-width: 40px; min-height: 40px; margin-top: -6px; }
+
+@media (max-width: 767px) {
+  .rc { flex-direction: column; gap: 12px; min-height: 0; }
+  .rc-side { width: 100%; }
+  .rc-side-box { display: flex; border-radius: 6px; border-color: #d1d5db; }
+  .rc-side-box > button { padding: 11px 4px; border-left: none; text-align: center; font-weight: 600; }
+  .rc-side-box > button[aria-pressed="true"] { background: #1557b0; color: #fff; }
+  .rc-main { width: 100%; flex: none; }
+
+  .rc-filter { flex-wrap: wrap; padding: 12px; border-radius: 6px; }
+  .rc-filter > select { flex: 1; height: 42px; font-size: 16px !important; }
+  .rc-sum { order: 3; width: 100%; margin: 4px 0 0; padding-top: 12px; border-top: 1px solid #eef0f2; gap: 0; justify-content: space-between; font-size: 14px; }
+  .rc-sum strong { font-size: 16px; }
+  .rc-acts { order: 2; width: 100%; margin: 0; }
+  .rc-acts > button { flex: 1; min-height: 42px; }
+
+  .rc-stats { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .rc-stats > :first-child { grid-column: 1 / -1; }
+  .rc-pies { grid-template-columns: minmax(0, 1fr); }
+
+  /* 입력창: 글자 16px 이상이라야 아이폰에서 화면이 확대되지 않음 */
+  .rc .modal input, .rc .modal select { min-width: 0; font-size: 16px !important; }
+  .rc .rc-cat-list { max-height: 50vh !important; }
+}

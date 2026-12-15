@@ -21,10 +21,23 @@ import {
   updateRecord,
 } from "../../api/auth";
 import { toDateStr } from "../../utils/dateUtils";
+import "./RecordContent.css";
+
+const WD = ["일", "월", "화", "수", "목", "금", "토"];
+const dayLabel = (date) => {
+  const [y, m, d] = date.split("-").map(Number);
+  return `${m}월 ${d}일 (${WD[new Date(y, m - 1, d).getDay()]})`;
+};
 
 export default function RecordContent() {
   const now = new Date();
   const [subTab, setSubTab] = useState("list");
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   // 년/월 선택
   const [selYear, setSelYear] = useState(now.getFullYear());
@@ -205,6 +218,42 @@ export default function RecordContent() {
   const monthTotal = records.reduce((s, r) => s + (r.total || 0), 0);
   const monthCount = records.reduce((s, r) => s + (r.count || 0), 0);
 
+  // 휴대폰 목록: 날짜별로 묶기 (서버가 준 순서 그대로)
+  const recordDays = [];
+  records.forEach((rec) => {
+    const last = recordDays.find((d) => d.date === rec.date);
+    if (last) last.items.push(rec);
+    else recordDays.push({ date: rec.date, items: [rec] });
+  });
+
+  // ··· 메뉴 (수정 / 삭제)
+  const rowMenu = (rec) => (
+    <div className="rc-menu" ref={openMenu === rec.id ? menuRef : null}>
+      <button
+        type="button"
+        className="rc-menu-btn"
+        onClick={() => setOpenMenu(openMenu === rec.id ? null : rec.id)}
+        aria-label="수정 · 삭제"
+        title="더보기"
+      >
+        ···
+      </button>
+      {openMenu === rec.id && (
+        <div style={menuBoxStyle}>
+          <button onClick={() => openEditModal(rec)} style={menuItemStyle}>
+            수정
+          </button>
+          <button
+            onClick={() => handleDeleteRecord(rec.id)}
+            style={{ ...menuItemStyle, color: "#dc2626" }}
+          >
+            삭제
+          </button>
+        </div>
+      )}
+    </div>
+  );
+
   const CustomTooltip = ({ active, payload, label }) => {
     if (!active || !payload?.length) return null;
     return (
@@ -249,43 +298,16 @@ export default function RecordContent() {
   ];
 
   return (
-    <div
-      style={{
-        display: "flex",
-        gap: "16px",
-        width: "100%",
-        minHeight: "500px",
-      }}
-    >
-      {/* 사이드바 */}
-      <div style={{ width: "150px", flexShrink: 0 }}>
-        <div
-          style={{
-            background: "#fff",
-            borderRadius: "10px",
-            overflow: "hidden",
-            border: "1px solid #e8eaed",
-          }}
-        >
+    <div className="rc">
+      {/* PC: 왼쪽 메뉴 / 휴대폰: 위쪽 탭 */}
+      <div className="rc-side">
+        <div className="rc-side-box">
           {subTabs.map((t) => (
             <button
               key={t.id}
+              type="button"
+              aria-pressed={subTab === t.id}
               onClick={() => setSubTab(t.id)}
-              style={{
-                width: "100%",
-                padding: "12px 16px",
-                border: "none",
-                textAlign: "left",
-                fontSize: "13px",
-                fontWeight: subTab === t.id ? 600 : 400,
-                cursor: "pointer",
-                background: subTab === t.id ? "#e8f0fe" : "#fff",
-                color: subTab === t.id ? "#1557b0" : "#555",
-                borderLeft:
-                  subTab === t.id
-                    ? "3px solid #1557b0"
-                    : "3px solid transparent",
-              }}
             >
               {t.label}
             </button>
@@ -294,7 +316,7 @@ export default function RecordContent() {
       </div>
 
       {/* 컨텐츠 */}
-      <div style={{ flex: 1, minWidth: 0 }}>
+      <div className="rc-main">
         {error && (
           <div className="alert alert-error" onClick={() => setError("")}>
             ⚠ {error}
@@ -310,18 +332,7 @@ export default function RecordContent() {
         {subTab === "list" && (
           <div>
             {/* 필터 바 */}
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "8px",
-                marginBottom: "14px",
-                background: "#fff",
-                padding: "12px 16px",
-                borderRadius: "10px",
-                border: "1px solid #e8eaed",
-              }}
-            >
+            <div className="rc-filter">
               <select
                 value={selYear}
                 onChange={(e) => setSelYear(Number(e.target.value))}
@@ -347,28 +358,20 @@ export default function RecordContent() {
 
               {/* 월 요약 */}
               {records.length > 0 && (
-                <div
-                  style={{ display: "flex", gap: "16px", marginLeft: "8px" }}
-                >
-                  <span style={{ fontSize: "13px", color: "#555" }}>
-                    총{" "}
-                    <strong style={{ color: "#1557b0" }}>
-                      {records.length}건
-                    </strong>
+                <div className="rc-sum">
+                  <span>
+                    총 <strong>{records.length}건</strong>
                   </span>
-                  <span style={{ fontSize: "13px", color: "#555" }}>
-                    <strong style={{ color: "#1557b0" }}>{monthCount}대</strong>
+                  <span>
+                    <strong>{monthCount}대</strong>
                   </span>
-                  <span style={{ fontSize: "13px", color: "#555" }}>
-                    합계{" "}
-                    <strong style={{ color: "#1557b0" }}>
-                      {fmt(monthTotal)}
-                    </strong>
+                  <span>
+                    합계 <strong>{fmt(monthTotal)}</strong>
                   </span>
                 </div>
               )}
 
-              <div style={{ marginLeft: "auto", display: "flex", gap: "8px" }}>
+              <div className="rc-acts">
                 <button
                   className="btn-outline"
                   onClick={() => {
@@ -385,7 +388,45 @@ export default function RecordContent() {
               </div>
             </div>
 
-            {/* 테이블 */}
+            {/* 휴대폰: 날짜별 카드 */}
+            {isMobile && records.length === 0 && (
+              <div className="rc-empty">
+                {selYear}년 {selMonth}월 기록이 없습니다.
+              </div>
+            )}
+            {isMobile &&
+              recordDays.map((d) => (
+                <div key={d.date} className="rc-day">
+                  <div className="rc-day-head">
+                    {dayLabel(d.date)}
+                    <span>
+                      {d.items.reduce((n, x) => n + (x.count || 0), 0)}대 ·{" "}
+                      {fmt(d.items.reduce((n, x) => n + (x.total || 0), 0))}
+                    </span>
+                  </div>
+                  {d.items.map((x) => (
+                    <div key={x.id} className="rc-item">
+                      <div className="rc-item-body">
+                        <div className="rc-item-name">
+                          {x.category1?.name || "-"} · {x.category2?.name || "-"}
+                        </div>
+                        <div className="rc-item-price">
+                          {fmt(x.category1?.price || 0)} + {fmt(x.category2?.price || 0)}
+                        </div>
+                        {x.memo && <div className="rc-item-memo">{x.memo}</div>}
+                      </div>
+                      <div className="rc-item-side">
+                        <div className="rc-item-total">{fmt(x.total)}</div>
+                        <div className="rc-item-count">{x.count}대</div>
+                      </div>
+                      {rowMenu(x)}
+                    </div>
+                  ))}
+                </div>
+              ))}
+
+            {/* PC: 표 */}
+            {!isMobile && (
             <div className="gf-table-wrap">
               <table
                 className="gf-table"
@@ -465,62 +506,14 @@ export default function RecordContent() {
                         >
                           {r.memo || "-"}
                         </td>
-                        <td style={{ position: "relative" }}>
-                          <button
-                            onClick={() =>
-                              setOpenMenu(openMenu === r.id ? null : r.id)
-                            }
-                            style={{
-                              background: "none",
-                              border: "none",
-                              cursor: "pointer",
-                              fontSize: "16px",
-                              color: "#888",
-                              padding: "2px 6px",
-                              borderRadius: "4px",
-                              lineHeight: 1,
-                            }}
-                            title="더보기"
-                          >
-                            ···
-                          </button>
-                          {openMenu === r.id && (
-                            <div
-                              ref={menuRef}
-                              style={{
-                                position: "absolute",
-                                right: 0,
-                                top: "100%",
-                                zIndex: 50,
-                                background: "#fff",
-                                border: "1px solid #e8eaed",
-                                borderRadius: "8px",
-                                boxShadow: "0 4px 16px rgba(0,0,0,0.12)",
-                                overflow: "hidden",
-                                minWidth: "100px",
-                              }}
-                            >
-                              <button
-                                onClick={() => openEditModal(r)}
-                                style={menuItemStyle}
-                              >
-                                수정
-                              </button>
-                              <button
-                                onClick={() => handleDeleteRecord(r.id)}
-                                style={{ ...menuItemStyle, color: "#dc2626" }}
-                              >
-                                삭제
-                              </button>
-                            </div>
-                          )}
-                        </td>
+                        <td>{rowMenu(r)}</td>
                       </tr>
                     ))
                   )}
                 </tbody>
               </table>
             </div>
+            )}
           </div>
         )}
 
@@ -557,14 +550,7 @@ export default function RecordContent() {
               </div>
             ) : (
               <>
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(3, 1fr)",
-                    gap: "12px",
-                    marginBottom: "1.2rem",
-                  }}
-                >
+                <div className="rc-stats">
                   <StatCard
                     label={`${statsYear}년 총 매출`}
                     value={fmt(stats.grandTotal)}
@@ -594,7 +580,12 @@ export default function RecordContent() {
                         data={stats.monthlyChart}
                         margin={{ top: 0, right: 10, left: 0, bottom: 0 }}
                       >
-                        <XAxis dataKey="month" tick={{ fontSize: 11 }} />
+                        <XAxis
+                          dataKey="month"
+                          tick={{ fontSize: 11 }}
+                          interval={0}
+                          tickFormatter={(v) => (isMobile ? v.replace("월", "") : v)}
+                        />
                         <YAxis
                           tickFormatter={(v) =>
                             v >= 10000 ? (v / 10000).toFixed(0) + "만" : v
@@ -626,7 +617,12 @@ export default function RecordContent() {
                         data={stats.monthlyChart}
                         margin={{ top: 0, right: 10, left: 0, bottom: 0 }}
                       >
-                        <XAxis dataKey="month" tick={{ fontSize: 11 }} />
+                        <XAxis
+                          dataKey="month"
+                          tick={{ fontSize: 11 }}
+                          interval={0}
+                          tickFormatter={(v) => (isMobile ? v.replace("월", "") : v)}
+                        />
                         <YAxis tick={{ fontSize: 11 }} width={40} />
                         <Tooltip content={<CustomTooltip />} />
                         <Bar
@@ -640,14 +636,7 @@ export default function RecordContent() {
                   )}
                 </ChartCard>
 
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "1fr 1fr",
-                    gap: "12px",
-                    marginTop: "12px",
-                  }}
-                >
+                <div className="rc-pies">
                   <PieCard
                     title="📊 내역1 카테고리별"
                     data={stats.cat1Chart}
@@ -810,6 +799,7 @@ export default function RecordContent() {
               ))}
             </div>
             <div
+              className="rc-cat-list"
               style={{
                 display: "flex",
                 flexDirection: "column",
@@ -999,7 +989,7 @@ function PieCard({ title, data, fmt }) {
         <Empty />
       ) : (
         <>
-          <ResponsiveContainer width="100%" height={160}>
+          <ResponsiveContainer width="100%" height={190}>
             <PieChart>
               <Pie
                 data={data}
@@ -1007,7 +997,7 @@ function PieCard({ title, data, fmt }) {
                 nameKey="name"
                 cx="50%"
                 cy="50%"
-                outerRadius={60}
+                outerRadius={58}
                 label={({ percent }) => `${(percent * 100).toFixed(0)}%`}
                 labelLine={false}
               >
@@ -1078,6 +1068,18 @@ const selStyle = {
   outline: "none",
   background: "#fff",
   cursor: "pointer",
+};
+const menuBoxStyle = {
+  position: "absolute",
+  right: 0,
+  top: "100%",
+  zIndex: 50,
+  background: "#fff",
+  border: "1px solid #e8eaed",
+  borderRadius: "8px",
+  boxShadow: "0 4px 16px rgba(0,0,0,0.12)",
+  overflow: "hidden",
+  minWidth: "100px",
 };
 const menuItemStyle = {
   display: "block",
