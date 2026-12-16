@@ -1,0 +1,31 @@
+/* 📝 하루 비고 (가이드 정산 · 정산관리 공용) */
+.dm-add {
+  width: 100%; min-height: 44px; margin-bottom: 14px; border: 1px dashed #9ca3af; border-radius: 6px; background: #fff;
+  color: #1557b0; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.dm { margin-bottom: 14px; background: #fff; border: 1px solid #d1d5db; border-radius: 6px; color: #111827; }
+.dm.editing { border-color: #1557b0; }
+.dm-head {
+  display: flex; justify-content: space-between; align-items: center; min-height: 42px; box-sizing: border-box; padding: 5px 8px 5px 12px;
+  background: #f3f4f6; border-bottom: 1px solid #e5e7eb; border-radius: 6px 6px 0 0; font-size: 14px; font-weight: 700;
+}
+.dm-head > button { min-height: 32px; padding: 0 14px; border: 1px solid #bfdbfe; border-radius: 5px; background: #eff6ff; color: #1557b0; font-size: 13px; font-weight: 600; cursor: pointer; }
+.dm-body { padding: 11px 12px; }
+.dm-text { font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dm-text.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.dm-more { margin-top: 4px; padding: 6px 0; border: none; background: none; color: #1557b0; font-size: 13px; font-weight: 600; cursor: pointer; }
+.dm-input {
+  display: block; width: 100%; min-height: 96px; box-sizing: border-box; padding: 10px; border: 1px solid #d1d5db; border-radius: 5px;
+  font-family: inherit; font-size: 16px; line-height: 1.5; resize: vertical; scroll-margin-bottom: 160px;
+}
+.dm-input:focus { outline: none; border-color: #1557b0; }
+.dm-count { margin-top: 4px; text-align: right; font-size: 12px; color: #6b7280; }
+.dm-err { margin-top: 6px; font-size: 13px; color: #dc2626; }
+.dm-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.dm-btns > button { min-width: 96px; min-height: 42px; border-radius: 5px; border: 1px solid #d1d5db; background: #fff; color: #374151; font-size: 14px; font-weight: 600; cursor: pointer; }
+.dm-btns > .dm-save { border-color: #1557b0; background: #1557b0; color: #fff; }
+.dm-btns > button:disabled { opacity: 0.6; }
+@media (max-width: 768px) {
+  .dm-btns > button { flex: 1; }
+  .dm-btns > .dm-save { flex: 2; }
+}

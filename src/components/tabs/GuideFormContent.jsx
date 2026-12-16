@@ -19,6 +19,7 @@ import { useDateRollover } from "../../utils/useToday";
 import { isPrivateTour } from "../../utils/guideTour";
 import { wholeNumberProps } from "../../utils/wholeNumberInput";
 import MoneyInput from "./MoneyInput";
+import DayMemo from "./DayMemo";
 import {
   isBookExpense,
   isEtcExpense,
@@ -94,6 +95,8 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
     addGuideDailyFee,
     updateGuideDailyFee,
     deleteGuideDailyFee,
+    fetchGuideDailyMemo,
+    saveGuideDailyMemo,
   } = api;
   const username = viewAs ? viewAs.username : sessionStorage.getItem("username");
   const displayName = viewAs ? viewAs.name || viewAs.username : sessionStorage.getItem("name") || username;
@@ -112,6 +115,7 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
   const [records, setRecords] = useState([]);
   const [expenses, setExpenses] = useState([]);
   const [dailyFees, setDailyFees] = useState([]);
+  const [dailyMemos, setDailyMemos] = useState(null); // 📝 하루 비고 (null = 못 불러옴 → 칸 숨김)
   const [activeTab, setActiveTab] = useState("records");
   const [error, setError] = useState("");
   const [incomeError, setIncomeError] = useState("");
@@ -160,13 +164,15 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
 
   const load = async (y, m) => {
     try {
-      const [lock, t, r, e, d, ec] = await Promise.all([
+      const [lock, t, r, e, d, ec, dm] = await Promise.all([
         fetchGuideLockStatus(y, m),
         fetchTourNames(),
         fetchGuideRecords(y, m),
         fetchGuideExpense(y, m),
         fetchGuideDailyFee(y, m),
         fetchExpenseCategories(),
+        // 비고만 실패해도 정산 화면은 그대로 쓰게
+        fetchGuideDailyMemo(y, m).catch(() => ({ data: null })),
       ]);
       setIsLocked(lock.data.locked);
       setTourNames(t.data);
@@ -174,6 +180,7 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
       setRecords(r.data);
       setExpenses(e.data);
       setDailyFees(d.data);
+      setDailyMemos(dm.data);
     } catch {
       setError("데이터를 불러오지 못했습니다.");
     }
@@ -186,8 +193,18 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
   }, []);
 
   useEffect(() => {
+    setDailyMemos(null); // 새 달 비고가 오기 전에 빈칸으로 보고 덮어쓰지 않게
     load(year, month);
   }, [year, month]);
+
+  const saveDayMemo = async (memo) => {
+    const date = selectedDate;
+    await saveGuideDailyMemo(date, memo);
+    setDailyMemos((list) => [
+      ...(list || []).filter((m) => m.date !== date),
+      ...(memo ? [{ date, memo }] : []),
+    ]);
+  };
 
   const checkLocked = () => {
     if (isLocked) {
@@ -653,7 +670,8 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
         </div>
       )}
 
-      <div className="summary-grid">
+      {/* 폰: 한 줄로 옆으로 넘김 (토탈 먼저) */}
+      <div className="summary-grid gf-sum">
         <div className="summary-card">
           <div className="summary-label">총 인원수</div>
           <div className="summary-value" style={{ color: "#1557b0" }}>
@@ -678,6 +696,15 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
           </div>
         </div>
       </div>
+
+      {dailyMemos && (
+        <DayMemo
+          key={selectedDate}
+          memo={dailyMemos.find((m) => m.date === selectedDate)?.memo || ""}
+          canEdit={canAdd}
+          onSave={saveDayMemo}
+        />
+      )}
 
       <div className="gf-tab-bar">
         <button

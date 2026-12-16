@@ -277,6 +277,12 @@ function DayDetail({ day, date, guideName, view, onView }) {
 
       {view === "전체" ? <SumChips t={t} /> : <div className="gds-sumline">합계 · {sumLine}</div>}
 
+      {view === "전체" && day.memo && (
+        <>
+          <div className="gds-sub">📝 비고</div>
+          <div className="gds-daymemo">{day.memo}</div>
+        </>
+      )}
       {show("수입") && (
         <>
           {view === "전체" && <div className="gds-sub">수입 {incomes.length}건 (넣은 순서)</div>}
@@ -328,13 +334,14 @@ function Ledger({ part, year, month, date, onPick }) {
           {rows.map((r) => (
             <tr
               key={r.date}
-              className={`${r.has ? "has" : "off"} ${r.date === date ? "selected" : ""} ${
+              className={`${r.has || r.memo ? "has" : "off"} ${r.date === date ? "selected" : ""} ${
                 r.weekday === 0 ? "wk-sun" : r.weekday === 6 ? "wk-sat" : ""
               }`}
-              onClick={() => r.has && onPick(r.date === date ? null : r.date)}
+              onClick={() => (r.has || r.memo) && onPick(r.date === date ? null : r.date)}
             >
               <td>
                 {r.day} <span className="gds-wd">{WEEKDAYS[r.weekday]}</span>
+                {r.memo && <span title="비고 있음"> 📝</span>}
               </td>
               <td>{z(r.cash)}</td>
               <td>{z(r.card)}</td>
@@ -584,11 +591,12 @@ export default function GuideDetailStatsTab({ year, month }) {
                       return (
                         <td
                           key={d}
-                          className={`${has ? "has" : "off"} ${d === date ? "selected" : ""}`}
-                          onClick={() => has && setDate(d === date ? null : d)}
+                          className={`${has || day.memo ? "has" : "off"} ${d === date ? "selected" : ""}`}
+                          onClick={() => (has || day.memo) && setDate(d === date ? null : d)}
                         >
                           <div className={`gds-dnum ${di === 0 ? "sun" : di === 6 ? "sat" : ""}`}>
                             {Number(d.slice(8))}
+                            {day.memo && <span title="비고 있음"> 📝</span>}
                             {has && <span className="gds-dcount">{t.count}건</span>}
                           </div>
                           {has && (

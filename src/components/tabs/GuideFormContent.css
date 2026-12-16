@@ -404,6 +404,34 @@
   .summary-value {
     font-size: 16px;
   }
+  /* 합계 4칸 → 한 줄, 옆으로 넘기기 (토탈이 맨 앞, 마지막 칸 끝이 살짝 보임) */
+  .summary-grid.gf-sum {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-bottom: 10px;
+  }
+  .gf-sum::-webkit-scrollbar {
+    display: none;
+  }
+  .gf-sum .summary-card {
+    flex: 1 0 auto;
+    padding: 9px 11px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    box-shadow: none;
+    white-space: nowrap;
+  }
+  .gf-sum .summary-card:last-child {
+    order: -1;
+  }
+  .gf-sum .summary-label {
+    margin-bottom: 3px;
+    font-size: 12px;
+    letter-spacing: 0;
+    color: #6b7280;
+  }
   .gf-tab {
     padding: 8px 12px;
     font-size: 13px;

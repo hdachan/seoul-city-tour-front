@@ -142,6 +142,11 @@ export const updateGuideDailyFee = (id, amount, date) =>
   client.put(`/guide-form/daily-fee/${id}`, { amount, date });
 export const deleteGuideDailyFee = (id) =>
   client.delete(`/guide-form/daily-fee/${id}`);
+// 📝 하루 비고: 한 달치 [{ date, memo }] / 저장 (빈 글이면 지움)
+export const fetchGuideDailyMemo = (year, month) =>
+  client.get(`/guide-form/daily-memo`, { params: { year, month } });
+export const saveGuideDailyMemo = (date, memo) =>
+  client.put(`/guide-form/daily-memo`, { date, memo });
 
 // 관리자용 가이드 정산
 export const fetchAdminSummary = (year, month) =>
@@ -192,6 +197,10 @@ export const updateAdminDailyFee = (id, amount, date) =>
   client.put(`/guide-admin/daily-fee/${id}`, { amount, date });
 export const deleteAdminDailyFee = (id) =>
   client.delete(`/guide-admin/daily-fee/${id}`);
+export const fetchAdminDailyMemo = (guideUsername, year, month) =>
+  client.get(`/guide-admin/daily-memo`, { params: { guideUsername, year, month } });
+export const saveAdminDailyMemo = (guideUsername, date, memo) =>
+  client.put(`/guide-admin/daily-memo`, { guideUsername, date, memo });
 
 // 계정 관리 (수정)
 export const updateUser = (id, data) => client.put(`/admin/users/${id}`, data);

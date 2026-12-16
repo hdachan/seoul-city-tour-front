@@ -34,12 +34,15 @@ import {
   addAdminDailyFee,
   updateAdminDailyFee,
   deleteAdminDailyFee,
+  fetchAdminDailyMemo,
+  saveAdminDailyMemo,
   fetchAdminSummary,
 } from "../../api/auth";
 import { toDateStr } from "../../utils/dateUtils";
 import { useDateRollover } from "../../utils/useToday";
 import { wholeNumberProps } from "../../utils/wholeNumberInput";
 import MoneyInput from "./MoneyInput";
+import DayMemo from "./DayMemo";
 import {
   expenseUnit,
   expenseAmountLabel,
@@ -133,6 +136,7 @@ export default function GuideAdminContent() {
   const [incomes, setIncomes] = useState([]);
   const [expenses, setExpenses] = useState([]);
   const [dailyFees, setDailyFees] = useState([]);
+  const [dailyMemos, setDailyMemos] = useState(null); // 📝 하루 비고 (null = 못 불러옴 → 칸 숨김)
   // 한 사람 상세 – 월 · 날짜 드롭다운 (📝 가이드 정산과 같은 모양)
   const pad2 = (n) => String(n).padStart(2, "0");
   // 보고 있는 날짜의 달 기준 (자료도 그 달 것을 불러옴)
@@ -208,6 +212,9 @@ export default function GuideAdminContent() {
     }
   }, [selectedDate, year, month]);
 
+  // 사람 · 달이 바뀌면 새 비고가 오기 전까지 칸 숨김 (빈칸으로 보고 덮어쓰지 않게)
+  useEffect(() => setDailyMemos(null), [selectedGuide, ym]);
+
   useEffect(() => {
     if (!selectedGuide) return;
     loadDetail();
@@ -227,19 +234,30 @@ export default function GuideAdminContent() {
     const curMonth = dt.getMonth() + 1;
     if (isNaN(curYear) || isNaN(curMonth)) return;
     try {
-      const [lockRes, i, e, d] = await Promise.all([
+      const [lockRes, i, e, d, dm] = await Promise.all([
         fetchAdminLockStatus(selectedGuide.username, curYear, curMonth),
         fetchAdminGuideIncome(selectedGuide.username, curYear, curMonth),
         fetchAdminGuideExpense(selectedGuide.username, curYear, curMonth),
         fetchAdminGuideDailyFee(selectedGuide.username, curYear, curMonth),
+        fetchAdminDailyMemo(selectedGuide.username, curYear, curMonth).catch(() => ({ data: null })),
       ]);
       setIsLocked(lockRes.data.locked);
       setIncomes(i.data);
       setExpenses(e.data);
       setDailyFees(d.data);
+      setDailyMemos(dm.data);
     } catch {
       setError("데이터를 불러오지 못했습니다.");
     }
+  };
+
+  const saveDayMemo = async (memo) => {
+    const date = selectedDate;
+    await saveAdminDailyMemo(selectedGuide.username, date, memo);
+    setDailyMemos((list) => [
+      ...(list || []).filter((m) => m.date !== date),
+      ...(memo ? [{ date, memo }] : []),
+    ]);
   };
 
   const reloadSummary = () =>
@@ -932,6 +950,15 @@ export default function GuideAdminContent() {
               </div>
             </div>
           </div>
+
+          {dailyMemos && (
+            <DayMemo
+              key={`${selectedGuide.username}-${selectedDate}`}
+              memo={dailyMemos.find((m) => m.date === selectedDate)?.memo || ""}
+              canEdit
+              onSave={saveDayMemo}
+            />
+          )}
 
           <div
             style={{

@@ -59,6 +59,7 @@ export const onlyGuide = (data, username) => ({
   incomes: (data.incomes || []).filter((r) => r.guideUsername === username),
   expenses: (data.expenses || []).filter((r) => r.guideUsername === username),
   dailyFees: (data.dailyFees || []).filter((r) => r.guideUsername === username),
+  dailyMemos: (data.dailyMemos || []).filter((r) => r.guideUsername === username),
 });
 
 // 하루 것만
@@ -66,6 +67,7 @@ export const onlyDate = (part, date) => ({
   incomes: part.incomes.filter((r) => r.date === date),
   expenses: part.expenses.filter((r) => r.date === date),
   dailyFees: part.dailyFees.filter((r) => r.date === date),
+  memo: (part.dailyMemos || []).find((r) => r.date === date)?.memo || "", // 📝 하루 비고
 });
 
 const datesOf = (part) =>
@@ -160,6 +162,7 @@ export function ledgerRows(part, year, month) {
       total: t.cash + t.card - t.expCash,
       cashNet: t.net,
       fee: t.dailyFee,
+      memo: day.memo, // 비고만 있는 날은 입력한 날로 치지 않음 (has 는 그대로)
     });
   }
   return rows;

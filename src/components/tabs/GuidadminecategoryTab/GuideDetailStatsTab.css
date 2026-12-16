@@ -131,6 +131,7 @@
 .gds-item-sub { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; font-size: 12px; }
 .gds-opt { color: #92400e; }
 .gds-memo { color: #6b7280; }
+.gds-daymemo { padding: 10px 12px; background: #fff; border: 1px solid #e5e7eb; border-radius: 4px; font-size: 14px; line-height: 1.55; color: #111827; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 .gds-pay { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 11px; font-weight: 600; white-space: nowrap; border: 1px solid transparent; }
 .gds-pay.is-cash { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
