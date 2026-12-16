@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { fetchAdminStats, fetchAdminOptionStats } from "../../../api/auth";
+import { fetchAdminStats, fetchAdminOptionStats, fetchAdminDetailStats } from "../../../api/auth";
 import OptionStatsTable from "./OptionStatsTable";
 import "./GuideDetailStatsTab.css";
 
@@ -11,6 +11,7 @@ const fmt = (n) => Number(n).toLocaleString();
 export default function GuideAdminStatsTab({ year, month, part = "fee" }) {
   const [stats, setStats] = useState([]);
   const [optionStats, setOptionStats] = useState([]);
+  const [optionDetail, setOptionDetail] = useState(null); // 옵션을 누르면 볼 가이드별 내역 (못 불러오면 합계 표만)
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -21,7 +22,14 @@ export default function GuideAdminStatsTab({ year, month, part = "fee" }) {
     const req =
       part === "fee"
         ? fetchAdminStats(year, month).then((r) => alive && setStats(r.data))
-        : fetchAdminOptionStats(year, month).then((r) => alive && setOptionStats(r.data));
+        : Promise.all([
+            fetchAdminOptionStats(year, month),
+            fetchAdminDetailStats(year, month).catch(() => ({ data: null })),
+          ]).then(([r, d]) => {
+            if (!alive) return;
+            setOptionStats(r.data);
+            setOptionDetail(d.data);
+          });
     req
       .catch(() => alive && setError("데이터를 불러오지 못했습니다."))
       .finally(() => alive && setLoading(false));
@@ -94,7 +102,7 @@ export default function GuideAdminStatsTab({ year, month, part = "fee" }) {
         </div>
       )}
 
-      {!loading && part === "option" && <OptionStatsTable rows={optionStats} />}
+      {!loading && part === "option" && <OptionStatsTable rows={optionStats} detail={optionDetail} />}
     </div>
   );
 }

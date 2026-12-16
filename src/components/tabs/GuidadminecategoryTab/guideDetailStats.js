@@ -106,6 +106,32 @@ export function optionGroups(incomes = []) {
   return Object.values(map).sort((a, b) => a.name.localeCompare(b.name, "ko"));
 }
 
+// 옵션 하나를 어느 가이드가 넣었는지 (📊 옵션별 표에서 이름을 누르면)
+//  → { count, total, guides: [{ username, name, cash, card, rows: [{ date, rep, tourName, cash, card }] }] }
+//  가이드는 금액 큰 순, 줄은 날짜순
+export function optionByGuide(data, optionName) {
+  const map = {};
+  [...(data.incomes || [])]
+    .sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id)
+    .forEach((i) =>
+      (i.options || [])
+        .filter((o) => o.optionName === optionName)
+        .forEach((o) => {
+          const u = i.guideUsername;
+          const name = (data.guides || []).find((g) => g.username === u)?.name || u;
+          const g = (map[u] = map[u] || { username: u, name, cash: 0, card: 0, rows: [] });
+          const cash = num(o.cashAmount), card = num(o.cardAmount);
+          g.cash += cash;
+          g.card += card;
+          g.rows.push({ date: i.date, rep: i.representativeName || "", tourName: i.tourName, cash, card });
+        }),
+    );
+  const guides = Object.values(map).sort(
+    (a, b) => b.cash + b.card - (a.cash + a.card) || a.name.localeCompare(b.name, "ko"),
+  );
+  return { count: sum(guides, (g) => g.rows.length), total: sum(guides, (g) => g.cash + g.card), guides };
+}
+
 // 달력 칸: 주마다 7칸 (일~토), 빈칸은 null, 나머지는 "YYYY-MM-DD"
 export function calendarWeeks(year, month) {
   const first = new Date(year, month - 1, 1).getDay();
