@@ -11,6 +11,13 @@ export const expenseAmountLabel = (expenseType) =>
 export const expenseCountLabel = (expenseType) =>
   isBookExpense(expenseType) ? "권수" : "인원";
 
+// 투어 · 항목은 필수 (항목은 투어를 골라야 나옴). 빠졌으면 안내 문구, 없으면 null
+export const expenseRequiredError = (form) => {
+  if (!form.tourName) return "투어를 선택해주세요.";
+  if (!form.expenseType) return "지출 항목을 선택해주세요. 맞는 항목이 없으면 기타를 고르고 비고에 적어주세요.";
+  return null;
+};
+
 // "기타" 지출: 어느 투어든 항목 맨 끝에 항상 나오고, 고르면 비고가 필수
 export const ETC_EXPENSE = "기타";
 export const isEtcExpense = (expenseType) => expenseType === ETC_EXPENSE;

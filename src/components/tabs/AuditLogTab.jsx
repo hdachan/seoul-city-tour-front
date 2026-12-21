@@ -1,14 +1,15 @@
 import { useEffect, useState } from "react";
 import { fetchAuditLogs } from "../../api/audit";
 
-// 📜 변경 기록 (6개월) · 🔐 접근 시도 (30일) – 개발자 메뉴 안, 개발자만
+// 📜 변경 기록 (2개월) · 🔐 접근 시도 (30일) – 개발자 메뉴 안, 개발자만
 const TYPES = ["수입", "지출", "일비", "비고", "잠금", "계정", "운행", "영수증", "영업 메모", "휴무", "영업 잠금", "영업 카테고리"];
+const PAGE = 100; // 한 번에 그리는 줄 수 (3,000줄을 한꺼번에 그리면 화면이 멈칫함)
 const pad2 = (n) => String(n).padStart(2, "0");
 
-// 이번 달부터 6개월 전까지 (변경 기록 보관 기간)
+// 이번 달부터 2개월 전까지 (변경 기록 보관 기간)
 const monthOptions = () => {
   const now = new Date();
-  return Array.from({ length: 7 }, (_, i) => {
+  return Array.from({ length: 3 }, (_, i) => {
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
     return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
   });
@@ -45,6 +46,7 @@ export default function AuditLogTab({ kind }) {
   const [who, setWho] = useState("");
   const [type, setType] = useState("");
   const [rows, setRows] = useState([]);
+  const [shown, setShown] = useState(PAGE);
   const [limited, setLimited] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -62,6 +64,7 @@ export default function AuditLogTab({ kind }) {
     fetchAuditLogs({ kind, year: Number(ym.slice(0, 4)), month: Number(ym.slice(5)), who: who.trim(), type })
       .then((r) => {
         setRows(r.data.rows || []);
+        setShown(PAGE);
         setLimited(!!r.data.limited);
       })
       .catch(() => setError("기록을 불러오지 못했습니다. (개발자 계정만 볼 수 있어요)"))
@@ -119,8 +122,8 @@ export default function AuditLogTab({ kind }) {
           </button>
         </form>
         <span style={{ fontSize: "12px", color: "#888", marginLeft: isMobile ? 0 : "auto" }}>
-          {loading ? "불러오는 중..." : `${rows.length}건`}
-          {isChange ? " · 6개월 보관" : " · 30일 보관"}
+          {loading ? "불러오는 중..." : `${rows.length.toLocaleString()}건`}
+          {isChange ? " · 2개월 보관" : " · 30일 보관"}
         </span>
       </div>
 
@@ -133,7 +136,7 @@ export default function AuditLogTab({ kind }) {
         <div className="ga-card-empty">기록이 없습니다.</div>
       ) : isMobile ? (
         <div className="ga-cards">
-          {rows.map((r) => (
+          {rows.slice(0, shown).map((r) => (
             <div key={r.id} className="ga-card">
               <div className="ga-card-top">
                 <div>
@@ -175,7 +178,7 @@ export default function AuditLogTab({ kind }) {
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => (
+              {rows.slice(0, shown).map((r) => (
                 <tr key={r.id}>
                   <td style={{ color: "#888", fontSize: "12px" }}>{r.createdAt.slice(5)}</td>
                   <td style={{ fontSize: "13px" }}>
@@ -210,6 +213,17 @@ export default function AuditLogTab({ kind }) {
             </tbody>
           </table>
         </div>
+      )}
+
+      {rows.length > shown && (
+        <button
+          type="button"
+          className="btn-outline"
+          onClick={() => setShown((n) => n + PAGE)}
+          style={{ width: "100%", marginTop: "12px", padding: "12px" }}
+        >
+          더 보기 ({shown.toLocaleString()} / {rows.length.toLocaleString()}건)
+        </button>
       )}
     </div>
   );

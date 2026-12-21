@@ -20,9 +20,10 @@ import { isPrivateTour } from "../../utils/guideTour";
 import { wholeNumberProps } from "../../utils/wholeNumberInput";
 import MoneyInput from "./MoneyInput";
 import DayMemo from "./DayMemo";
+import FeeOptions, { feeOptionsError, feeOptionsText } from "./FeeOptions";
 import {
   isBookExpense,
-  isEtcExpense,
+  expenseRequiredError, isEtcExpense,
   withEtcExpense,
   expenseUnit,
   expenseAmountLabel,
@@ -92,6 +93,7 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
     updateGuideExpense,
     deleteGuideExpense,
     fetchGuideDailyFee,
+    fetchGuideFeeOptions,
     addGuideDailyFee,
     updateGuideDailyFee,
     deleteGuideDailyFee,
@@ -156,7 +158,7 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
     paymentType: "현금",
     date: today(),
   };
-  const emptyFee = { amount: "", date: today() };
+  const emptyFee = { amount: "", date: today(), options: [] };
 
   const [incomeForm, setIncomeForm] = useState(emptyIncome);
   const [expenseForm, setExpenseForm] = useState(emptyExpense);
@@ -378,6 +380,11 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
     setError("");
     setSuccess("");
     if (checkLocked()) return;
+    const requiredError = expenseRequiredError(expenseForm);
+    if (requiredError) {
+      setError(requiredError);
+      return;
+    }
     // 북한책은 권수만 적음 (금액 칸 없음 → 0원으로 저장)
     const isBook = isBookExpense(expenseForm.expenseType);
     if (isBook ? !expenseForm.headcount : !expenseForm.amount || !expenseForm.headcount) {
@@ -422,7 +429,7 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
     setDailyFeeModal({ mode: "add" });
   };
   const openFeeEdit = (row) => {
-    setDailyFeeForm({ amount: row.amount, date: row.date });
+    setDailyFeeForm({ amount: row.amount, date: row.date, options: row.options || [] });
     setDailyFeeModal({ mode: "edit", data: row });
   };
 
@@ -435,15 +442,21 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
       setError("금액과 날짜를 입력해주세요.");
       return;
     }
+    const optionError = feeOptionsError(dailyFeeForm.options);
+    if (optionError) {
+      setError(optionError);
+      return;
+    }
     try {
       if (dailyFeeModal.mode === "add") {
-        await addGuideDailyFee(Number(dailyFeeForm.amount), dailyFeeForm.date);
+        await addGuideDailyFee(Number(dailyFeeForm.amount), dailyFeeForm.date, dailyFeeForm.options);
         setSuccess("일비가 추가되었습니다.");
       } else {
         await updateGuideDailyFee(
           dailyFeeModal.data.id,
           Number(dailyFeeForm.amount),
           dailyFeeForm.date,
+          dailyFeeForm.options,
         );
         setSuccess("일비가 수정되었습니다.");
       }
@@ -1219,6 +1232,7 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
                 <div className="gf-fee-info">
                   <span className="gf-fee-date">{d.date}</span>
                   <span className="gf-fee-amount">{fmt(d.amount)}</span>
+                  {feeOptionsText(d.options) && <span className="gf-fee-options">{feeOptionsText(d.options)}</span>}
                 </div>
                 <ActionBtns
                   locked={isLocked}
@@ -1239,13 +1253,14 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
                 <tr>
                   <th>날짜</th>
                   <th className="th-right">일비 금액</th>
+                  <th>일비옵션</th>
                   <th></th>
                 </tr>
               </thead>
               <tbody>
                 {filteredDailyFees.length === 0 ? (
                   <tr>
-                    <td colSpan={3} className="empty">
+                    <td colSpan={4} className="empty">
                       일비 내역이 없습니다.
                     </td>
                   </tr>
@@ -1259,6 +1274,7 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
                       >
                         {fmt(d.amount)}
                       </td>
+                      <td style={{ whiteSpace: "normal" }}>{feeOptionsText(d.options) || "-"}</td>
                       <td>
                         <ActionBtns
                           locked={isLocked}
@@ -1778,7 +1794,7 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
                 <LockedDate value={expenseForm.date || selectedDate} />
               </div>
               <div className="field">
-                <label>투어 선택</label>
+                <label>투어 선택 *</label>
                 <select
                   value={expenseForm.tourName || ""}
                   onChange={(e) => {
@@ -1937,6 +1953,11 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
                   onChange={(v) => setDailyFeeForm((f) => ({ ...f, amount: v }))}
                 />
               </div>
+              <FeeOptions
+                value={dailyFeeForm.options}
+                onChange={(v) => setDailyFeeForm((f) => ({ ...f, options: v }))}
+                fetcher={fetchGuideFeeOptions}
+              />
               {dailyFeeForm.amount && (
                 <div
                   style={{

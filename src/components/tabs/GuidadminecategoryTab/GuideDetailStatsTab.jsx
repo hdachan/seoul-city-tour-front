@@ -230,6 +230,7 @@ function FeeList({ dailyFees }) {
             <b className="gds-rep">일비</b>
             <b className="gds-money is-fee">{won(d.amount)}</b>
           </div>
+          {d.options?.length > 0 && <div className="gds-item-sub">{d.options.join(", ")}</div>}
         </div>
       ))}
     </div>

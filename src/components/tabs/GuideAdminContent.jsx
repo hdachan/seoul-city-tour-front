@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import GuideSettleList from "./GuidadminecategoryTab/GuideSettleList";
 import GuideCategoryTab from "./GuidadminecategoryTab/GuideCategoryTab";
+import FeeOptionTab from "./GuidadminecategoryTab/FeeOptionTab";
 import { isPrivateTour } from "../../utils/guideTour";
 import LockedDate, { weekdayOf } from "./LockedDate";
 import IncomeOptions, {
@@ -34,6 +35,7 @@ import {
   addAdminDailyFee,
   updateAdminDailyFee,
   deleteAdminDailyFee,
+  fetchAdminFeeOptions,
   fetchAdminDailyMemo,
   saveAdminDailyMemo,
   fetchAdminSummary,
@@ -43,11 +45,12 @@ import { useDateRollover } from "../../utils/useToday";
 import { wholeNumberProps } from "../../utils/wholeNumberInput";
 import MoneyInput from "./MoneyInput";
 import DayMemo from "./DayMemo";
+import FeeOptions, { feeOptionsError, feeOptionsText } from "./FeeOptions";
 import {
   expenseUnit,
   expenseAmountLabel,
   isBookExpense,
-  isEtcExpense,
+  expenseRequiredError, isEtcExpense,
   withEtcExpense,
   expenseCountLabel,
 } from "../../utils/expenseUnit";
@@ -434,6 +437,11 @@ export default function GuideAdminContent() {
   const handleSubmitExpense = async (e) => {
     e.preventDefault();
     setError("");
+    const requiredError = expenseRequiredError(expenseForm);
+    if (requiredError) {
+      setError(requiredError);
+      return;
+    }
     // 기타는 무엇에 쓴 돈인지 비고 필수
     if (isEtcExpense(expenseForm.expenseType) && !(expenseForm.memo || "").trim()) {
       setError("기타는 비고에 내용을 적어주세요.");
@@ -473,21 +481,27 @@ export default function GuideAdminContent() {
   };
 
   const openFeeAdd = () => {
-    setDailyFeeForm({ amount: "", date: selectedDate });
+    setDailyFeeForm({ amount: "", date: selectedDate, options: [] });
     setDailyFeeModal({ mode: "add" });
   };
   const openFeeEdit = (row) => {
-    setDailyFeeForm({ amount: row.amount, date: row.date });
+    setDailyFeeForm({ amount: row.amount, date: row.date, options: row.options || [] });
     setDailyFeeModal({ mode: "edit", data: row });
   };
   const handleSubmitFee = async (e) => {
     e.preventDefault();
     setError("");
+    const optionError = feeOptionsError(dailyFeeForm.options);
+    if (optionError) {
+      setError(optionError);
+      return;
+    }
     try {
       if (dailyFeeModal.mode === "add") {
         await addAdminDailyFee({
           amount: Number(dailyFeeForm.amount),
           date: dailyFeeForm.date,
+          options: dailyFeeForm.options,
           guideUsername: selectedGuide.username,
         });
         setSuccess("추가되었습니다.");
@@ -496,6 +510,7 @@ export default function GuideAdminContent() {
           dailyFeeModal.data.id,
           Number(dailyFeeForm.amount),
           dailyFeeForm.date,
+          dailyFeeForm.options,
         );
         setSuccess("수정되었습니다.");
       }
@@ -717,6 +732,22 @@ export default function GuideAdminContent() {
     </div>
   );
 
+  // 일비 관리 탭의 안내 문구 (정산 목록 탭과 같은 모양)
+  const feeAlertJsx = (
+    <>
+      {error && (
+        <div className="alert alert-error" onClick={() => setError("")}>
+          ⚠ {error}
+        </div>
+      )}
+      {success && (
+        <div className="alert alert-success" onClick={() => setSuccess("")}>
+          {success}
+        </div>
+      )}
+    </>
+  );
+
   // ── 카드 뷰 ──
   if (!selectedGuide) {
     return (
@@ -743,6 +774,12 @@ export default function GuideAdminContent() {
           >
             💸 지출 카테고리
           </button>
+          <button
+            className={`gf-tab ${activeMainTab === "fee-option" ? "active" : ""}`}
+            onClick={() => setActiveMainTab("fee-option")}
+          >
+            💵 일비 관리
+          </button>
         </div>
 
         <GuideCategoryTab
@@ -754,6 +791,12 @@ export default function GuideAdminContent() {
           setSuccess={setSuccess}
           setError={setError}
         />
+        {activeMainTab === "fee-option" && (
+          <>
+            {feeAlertJsx}
+            <FeeOptionTab setSuccess={setSuccess} setError={setError} />
+          </>
+        )}
 
         {activeMainTab === "list" && (
           <div>
@@ -824,6 +867,12 @@ export default function GuideAdminContent() {
         >
           💸 지출 카테고리
         </button>
+        <button
+          className={`gf-tab ${activeMainTab === "fee-option" ? "active" : ""}`}
+          onClick={() => setActiveMainTab("fee-option")}
+        >
+          💵 일비 관리
+        </button>
       </div>
 
       {/* 카테고리 탭 (목록 화면과 같은 공용 화면 – 투어 옵션 포함) */}
@@ -836,6 +885,12 @@ export default function GuideAdminContent() {
         setSuccess={setSuccess}
         setError={setError}
       />
+      {activeMainTab === "fee-option" && (
+        <>
+          {feeAlertJsx}
+          <FeeOptionTab setSuccess={setSuccess} setError={setError} />
+        </>
+      )}
 
       {activeMainTab === "list" && (
         <div>
@@ -1360,6 +1415,9 @@ export default function GuideAdminContent() {
                       <div className="ga-card-total" style={{ color: "#1d4ed8" }}>
                         {fmt(d.amount)}
                       </div>
+                      {feeOptionsText(d.options) && (
+                        <div className="ga-card-memo">{feeOptionsText(d.options)}</div>
+                      )}
                     </div>
                     <div className="ga-card-btns" style={{ marginTop: 0 }}>
                       <button onClick={() => openFeeEdit(d)} style={editBtnStyle}>
@@ -1382,13 +1440,14 @@ export default function GuideAdminContent() {
                     <tr>
                       <th>날짜</th>
                       <th>일비 금액</th>
+                      <th>일비옵션</th>
                       <th></th>
                     </tr>
                   </thead>
                   <tbody>
                     {filteredDailyFees.length === 0 ? (
                       <tr>
-                        <td colSpan={3} className="empty">
+                        <td colSpan={4} className="empty">
                           일비 내역이 없습니다.
                         </td>
                       </tr>
@@ -1404,6 +1463,7 @@ export default function GuideAdminContent() {
                           >
                             {fmt(d.amount)}
                           </td>
+                          <td style={{ whiteSpace: "normal" }}>{feeOptionsText(d.options) || "-"}</td>
                           <td style={{ display: "flex", gap: "4px" }}>
                             <button
                               onClick={() => openFeeEdit(d)}
@@ -1955,7 +2015,7 @@ export default function GuideAdminContent() {
                     <LockedDate value={expenseForm.date || selectedDate} />
                   </div>
                   <div className="field">
-                    <label>투어 선택</label>
+                    <label>투어 선택 *</label>
                     <select
                       value={expenseForm.tourName || ""}
                       onChange={(e) => {
@@ -1991,7 +2051,7 @@ export default function GuideAdminContent() {
                   </div>
                   {expenseForm.tourName && (
                     <div className="field">
-                      <label>항목</label>
+                      <label>항목 *</label>
                       <SelectBtn
                         options={withEtcExpense(expenseCategories.map((c) => c.name))}
                         value={expenseForm.expenseType || ""}
@@ -2097,6 +2157,11 @@ export default function GuideAdminContent() {
                       onChange={(v) => setDailyFeeForm((f) => ({ ...f, amount: v }))}
                     />
                   </div>
+                  <FeeOptions
+                    value={dailyFeeForm.options}
+                    onChange={(v) => setDailyFeeForm((f) => ({ ...f, options: v }))}
+                    fetcher={fetchAdminFeeOptions}
+                  />
                   {error && <p className="field-error">⚠ {error}</p>}
                   <div className="modal-btns">
                     <button

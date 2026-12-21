@@ -154,6 +154,7 @@ export default function GuideStatsContent({ api = guideApi, viewAs = null }) {
                         <thead>
                           <tr>
                             <th>날짜</th>
+                            <th>일비옵션</th>
                             <th style={{ textAlign: "right" }}>원래 금액</th>
                             <th style={{ textAlign: "right" }}>3.3% 신고액</th>
                             <th style={{ textAlign: "right" }}>실수령액</th>
@@ -167,6 +168,7 @@ export default function GuideStatsContent({ api = guideApi, viewAs = null }) {
                                 <td style={{ color: "#888", fontSize: "12px" }}>
                                   {d.date}
                                 </td>
+                                <td style={{ whiteSpace: "normal" }}>{(d.options || []).join(", ") || "-"}</td>
                                 <td className="td-right">{fmt(d.amount)}원</td>
                                 <td
                                   className="td-right"
@@ -184,7 +186,7 @@ export default function GuideStatsContent({ api = guideApi, viewAs = null }) {
                             );
                           })}
                           <tr style={{ borderTop: "2px solid #e5e7eb" }}>
-                            <td style={{ fontWeight: 600 }}>합계</td>
+                            <td colSpan={2} style={{ fontWeight: 600 }}>합계</td>
                             <td
                               className="td-right"
                               style={{ fontWeight: 600 }}

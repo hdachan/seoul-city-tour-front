@@ -2,16 +2,19 @@
 //  가이드별      : 가이드 카드 → 장부 / 달력 → 그날 상세 (GuideDetailStatsTab)
 //  일비 · 3.3%   : 가이드별 일비 · 3.3% 신고액 · 실수령 · 투어비용 (GuideAdminStatsTab part="fee")
 //  옵션별        : 그 달 옵션 합계 (GuideAdminStatsTab part="option")
-//  년 · 월은 세 탭이 같이 씀
+//  비고 모아보기 : 가이드가 직접 적은 글 모음 (MemoBoardTab)
+//  년 · 월은 네 탭이 같이 씀
 import { useState } from "react";
 import GuideDetailStatsTab from "./GuideDetailStatsTab";
 import GuideAdminStatsTab from "./GuideAdminStatsTab";
+import MemoBoardTab from "./MemoBoardTab";
 import "./GuideDetailStatsTab.css";
 
 const PARTS = [
   ["guides", "가이드별"],
   ["fee", "일비 · 3.3%"],
   ["option", "옵션별"],
+  ["memo", "비고 모아보기"],
 ];
 
 const selectStyle = {
@@ -65,7 +68,8 @@ export default function GuideStatsHub() {
       </div>
 
       {part === "guides" && <GuideDetailStatsTab year={year} month={month} />}
-      {part !== "guides" && <GuideAdminStatsTab year={year} month={month} part={part} />}
+      {part === "memo" && <MemoBoardTab year={year} month={month} />}
+      {(part === "fee" || part === "option") && <GuideAdminStatsTab year={year} month={month} part={part} />}
     </div>
   );
 }
