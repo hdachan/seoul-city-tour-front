@@ -1,7 +1,17 @@
 // 📝 비고 모아보기 계산 (화면 없이 테스트 가능)
 // 목적: 가이드가 직접 적은 글을 모아 보고, 새로 만들 카테고리 · 옵션을 찾음
 
-export const KINDS = ["지출", "수입", "옵션 기타", "일비 기타", "하루 비고"];
+// 화면 탭 → 들어가는 종류 (옵션 기타 = 수입 옵션에서 기타로 직접 적은 이름)
+export const TABS = [
+  ["지출", ["지출"]],
+  ["수입", ["수입", "옵션 기타"]],
+  ["일비 · 하루", ["일비 기타", "하루 비고"]],
+];
+
+const NO_TOUR = "(투어 없음)";
+const NO_ITEM = "(항목 없음)";
+// 맞는 항목이 없어서 적은 지출 = 새 카테고리 후보
+export const isCandidate = (e) => e.kind !== "지출" || e.item === NO_ITEM || e.item === "기타";
 
 const FEE_ETC = "기타:";
 const clean = (v) => String(v || "").replace(/\s+/g, " ").trim();
@@ -23,7 +33,7 @@ export function memoEntries(data, customOptions = new Set()) {
     if (!text) return;
     out.push({
       kind,
-      tour: clean(tour) || "(투어 없음)",
+      tour: clean(tour) || NO_TOUR,
       item: clean(item),
       memo: text,
       amount,
@@ -32,7 +42,7 @@ export function memoEntries(data, customOptions = new Set()) {
     });
   };
   (data.expenses || []).forEach((e) =>
-    push("지출", e, e.tourName, e.expenseType || "(항목 없음)", e.memo, Number(e.totalAmount || 0)),
+    push("지출", e, e.tourName, e.expenseType || NO_ITEM, e.memo, Number(e.totalAmount || 0)),
   );
   (data.incomes || []).forEach((i) => {
     push("수입", i, i.tourName, i.note, i.memo, null);
@@ -49,20 +59,19 @@ export function memoEntries(data, customOptions = new Set()) {
   return out;
 }
 
-export const filterEntries = (entries, kind, q) => {
+export const filterEntries = (entries, q) => {
   const k = clean(q).toLowerCase();
-  return entries.filter(
-    (e) =>
-      (!kind || e.kind === kind) &&
-      (!k || [e.memo, e.tour, e.item, e.guide].some((t) => t.toLowerCase().includes(k))),
-  );
+  return k
+    ? entries.filter((e) => [e.memo, e.tour, e.item, e.guide].some((t) => t.toLowerCase().includes(k)))
+    : entries;
 };
 
 const total = (list) =>
   list.some((e) => e.amount !== null) ? list.reduce((s, e) => s + (e.amount || 0), 0) : null;
 
-// 종류 · 투어 · 항목으로 묶고, 그 안에서 똑같은 글은 한 줄로 (건수 많은 순)
-export function groupEntries(entries) {
+// 투어마다 한 상자, 그 안에서 항목 · 글이 똑같으면 한 줄로 (건수 많은 순, 투어 없음은 맨 끝)
+//  → [{ tour, count, amount, memos: [{ key, kind, item, memo, count, amount, uses: [{ date, guide }] }] }]
+export function groupByTour(entries) {
   const byCount = (a, b) => b.count - a.count || (b.amount || 0) - (a.amount || 0);
   const collect = (list, keyOf) => {
     const map = new Map();
@@ -73,16 +82,16 @@ export function groupEntries(entries) {
     });
     return [...map.entries()];
   };
-  return collect(entries, (e) => JSON.stringify([e.kind, e.tour, e.item]))
-    .map(([key, list]) => ({
-      key,
-      kind: list[0].kind,
-      tour: list[0].tour,
-      item: list[0].item,
+  return collect(entries, (e) => e.tour)
+    .map(([tour, list]) => ({
+      tour,
       count: list.length,
       amount: total(list),
-      memos: collect(list, (e) => e.memo.toLowerCase())
-        .map(([, same]) => ({
+      memos: collect(list, (e) => JSON.stringify([e.kind, e.item, e.memo.toLowerCase()]))
+        .map(([key, same]) => ({
+          key,
+          kind: same[0].kind,
+          item: same[0].item,
           memo: same[0].memo,
           count: same.length,
           amount: total(same),
@@ -90,7 +99,7 @@ export function groupEntries(entries) {
         }))
         .sort(byCount),
     }))
-    .sort(byCount);
+    .sort((a, b) => (a.tour === NO_TOUR) - (b.tour === NO_TOUR) || byCount(a, b));
 }
 
 // 자주 나온 단어 [[단어, 건수]] – 한 글에 여러 번 나와도 1건, 2건 이상만

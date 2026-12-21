@@ -1,18 +1,21 @@
 /* 📝 비고 모아보기 */
+.mb-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+.mb-tab { flex: 1; padding: 11px 6px; font-size: 15px; font-weight: 700; color: #4b5563; background: #fff; border: 1px solid #d1d5db; border-radius: 4px; cursor: pointer; }
+.mb-tab span { font-size: 13px; font-weight: 600; }
+.mb-tab.on { color: #fff; background: #1557b0; border-color: #1557b0; }
+.mb-only { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; font-size: 14px; cursor: pointer; }
 .mb-words { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .mb-words-title { font-size: 12px; color: #6b7280; margin-right: 2px; }
 .mb-word { padding: 6px 10px; font-size: 13px; color: #374151; background: #fff; border: 1px solid #d1d5db; border-radius: 4px; cursor: pointer; }
 .mb-word b { color: #1557b0; }
 .mb-word.on { background: #eff6ff; border-color: #1557b0; }
-.mb-group { background: #fff; border-top: 1px solid #e5e7eb; }
-.mb-group:first-child { border-top: none; }
-.mb-head { display: flex; width: 100%; gap: 10px; align-items: center; padding: 11px 12px; font: inherit; font-size: 14px; text-align: left; color: inherit; background: none; border: none; cursor: pointer; }
-.mb-head:hover { background: #f9fafb; }
-.mb-arrow { font-size: 10px; color: #6b7280; }
-.mb-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.mb-kind { font-size: 11px; color: #1557b0; background: #eff6ff; padding: 2px 6px; border-radius: 4px; margin-right: 4px; white-space: nowrap; }
-.mb-tour { font-size: 12px; color: #6b7280; }
-.mb-num { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 10px; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.mb-row { display: flex; gap: 10px; padding: 8px 12px 8px 32px; background: #fafafa; border-top: 1px solid #eef0f2; font-size: 13px; }
+.mb-box { margin-top: 16px; background: #fff; border: 1px solid #d1d5db; border-radius: 4px; overflow: hidden; }
+.mb-box-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 0; padding: 11px 12px; font-size: 16px; font-weight: 700; color: #111827; background: #eef2f7; }
+.mb-num { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 10px; font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mb-row { display: flex; gap: 10px; padding: 10px 12px; border-top: 1px solid #eef0f2; font-size: 14px; }
 .mb-memo { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.mb-uses { margin-top: 2px; font-size: 11px; color: #6b7280; }
+.mb-item { display: inline-block; margin-right: 6px; padding: 1px 6px; font-size: 12px; color: #4b5563; background: #f3f4f6; border-radius: 4px; }
+.mb-item.is-etc { color: #92400e; background: #fef3c7; }
+.mb-item.is-none { color: #991b1b; background: #fee2e2; }
+.mb-uses { margin-top: 3px; font-size: 12px; color: #6b7280; }
+.mb-more { width: 100%; padding: 10px; font-size: 13px; color: #1557b0; background: #fff; border: none; border-top: 1px solid #eef0f2; cursor: pointer; }
