@@ -1782,3 +1782,13 @@
   .sl-export-row + .sl-export-row { border-top: 1px solid #eef0f2; }
   .sl-export-row > button { flex: 1; height: 38px; }
 }
+
+/* 🏖 영업 정산관리 – 그 사람 휴무 대신 적기 */
+.sl-holiday-admin-note {
+  margin: 8px 0 12px; padding: 10px 14px; border-radius: 6px;
+  background: #f3e8ff; border: 1px solid #c4b5fd; color: #5b21b6; font-size: 14px;
+}
+@media (max-width: 767px) {
+  .sl-viewmode { width: 100%; margin-left: 0; }
+  .sl-viewmode button { flex: 1; padding: 9px 6px; }
+}

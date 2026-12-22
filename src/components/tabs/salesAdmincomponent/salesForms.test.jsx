@@ -188,6 +188,23 @@ describe("영업 정산 (SalesContent)", () => {
     expect(salesApi.saveDrivingNotes.mock.calls).toMatchSnapshot("비고");
   });
 
+  test("🏖 휴무인 날은 업무 못 넣음 · 개인사용은 됨", async () => {
+    salesHolidayApi.getMine.mockImplementation(() => ok([{ date: "2026-10-22", reason: "연차" }]));
+    await open();
+    await screen.findByText("이날은 휴무로 적은 날이에요");
+    fireEvent.click(screen.getByText("＋ 운행 추가"));
+    await waitFor(() => expect(modal()).not.toBeNull());
+    setValue(modal().querySelector("input[placeholder='계량기 숫자']"), "1100");
+    await submit();
+    expect(screen.getAllByText(/휴무로 적은 날이라 업무를 넣을 수 없어요/).length).toBeGreaterThan(0);
+    expect(salesApi.addDriving).not.toHaveBeenCalled();
+    fireEvent.click(typeButton("개인사용"));
+    setValue(modal().querySelector("input[placeholder='계량기 숫자']"), "1050");
+    await submit();
+    expect(salesApi.addDriving).toHaveBeenCalledTimes(1);
+    expect(salesApi.addDriving.mock.calls[0][0].type).toBe("개인사용");
+  });
+
   test("운행일지 개인사용 / 주유 – 저장 시 서버로 가는 값", async () => {
     await open();
     fireEvent.click(screen.getByText("＋ 운행 추가"));
@@ -1215,8 +1232,8 @@ describe("영업 정산관리 – 👤 그 사람 화면으로 보기", () => {
   beforeEach(() => {
     salesViewAsApis.mockImplementation(() => ({ api: salesApi, holidayApi: salesHolidayApi }));
   });
-  async function openAsUser() {
-    salesHolidayApi.getMine.mockImplementation(() => ok([{ date: "2026-10-22", reason: "개인 사정" }]));
+  async function openAsUser(holidays = [{ date: "2026-10-22", reason: "개인 사정" }]) {
+    salesHolidayApi.getMine.mockImplementation(() => ok(holidays));
     salesApi.getDailyNote.mockImplementation(() => ok({ note: "오늘 비고" }));
     render(<SalesAdminContent />);
     fireEvent.click(await screen.findByText("김영업"));
@@ -1239,7 +1256,7 @@ describe("영업 정산관리 – 👤 그 사람 화면으로 보기", () => {
   });
 
   test("추가 · 수정은 실제로 저장되고, 잠금은 그 사람 기준 · 관리자 화면으로 돌아가면 다시 불러옴", async () => {
-    await openAsUser();
+    await openAsUser([]); // 휴무인 날은 업무를 못 넣으니 휴무 없이
     await clickRowEdit(0);
     await waitFor(() => expect(modal()).not.toBeNull());
     // 그 사람에게 잠긴 3주차는 달력에서 못 고름 (영업 정산 화면과 같음)

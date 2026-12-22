@@ -7,6 +7,7 @@ import "./sales.css";
 
 import SalesDrivingStats from "./SalesDrivingStats";
 import SalesContent from "./SalesContent";
+import SalesHolidayTab from "./SalesHolidayTab";
 import ReceiptModal from "./ReceiptModal";
 import DrivingModal from "./DrivingModal";
 import { openDraft, clearDraft } from "../../../utils/drivingDraft";
@@ -562,9 +563,10 @@ export default function SalesAdminContent() {
               <button
                 className={viewMode === "admin" ? "active" : ""}
                 onClick={() => {
-                  // 👤 화면에서 고친 내용이 보이게 다시 불러옴
+                  // 👤 화면 · 🏖 휴무에서 고친 내용이 보이게 다시 불러옴
                   if (viewMode !== "admin") {
                     loadDetail();
+                    reloadSummary();
                     loadDay();
                   }
                   setViewMode("admin");
@@ -578,9 +580,27 @@ export default function SalesAdminContent() {
               >
                 👤 {selectedUser.name} 화면
               </button>
+              <button
+                className={viewMode === "holiday" ? "active" : ""}
+                onClick={() => setViewMode("holiday")}
+              >
+                🏖 휴무
+              </button>
             </div>
           </div>
-          {viewMode === "user" ? (
+          {viewMode === "holiday" ? (
+            <>
+              <div className="sl-holiday-admin-note">
+                🏖 <b>{selectedUser.name}</b>님 휴무를 대신 적어요. 업무 · 주유 기록이 있는 날은 휴무로 못 적어요.
+              </div>
+              <SalesHolidayTab
+                key={selectedUser.username}
+                viewAs={selectedUser}
+                initialYear={year}
+                initialMonth={month}
+              />
+            </>
+          ) : viewMode === "user" ? (
             <SalesContent
               key={selectedUser.username}
               viewAs={selectedUser}

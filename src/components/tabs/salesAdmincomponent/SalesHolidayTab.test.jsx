@@ -6,6 +6,7 @@ jest.mock("../../../api/sales", () => ({
   salesHolidayApi: { getMine: jest.fn(), save: jest.fn(), remove: jest.fn() },
   salesApi: { getDriving: jest.fn() },
 }));
+jest.mock("../../../api/salesViewAs", () => ({ salesViewAsHolidayApis: jest.fn() }));
 const ok = (data) => Promise.resolve({ data });
 // jsdom 에는 PointerEvent 가 없어 pointerType 이 안 넘어감 → 테스트용으로 채움
 if (!window.PointerEvent) {
@@ -125,4 +126,42 @@ test("운행 기록이 있는 날은 초록 · 휴무로 못 적음 (이미 겹�
   fireEvent.click(screen.getByText("휴무 저장"));
   await screen.findByText(/휴무를 저장했습니다/);
   expect(salesHolidayApi.save.mock.calls).toEqual([[`${ym}-20`, "여행"]]);
+});
+
+test("개인사용 · 개인주유만 있는 날은 운행이 아님 – 휴무로 적을 수 있음", async () => {
+  salesApi.getDriving.mockImplementation(() =>
+    ok([
+      { date: `${ym}-20`, type: "개인사용" },
+      { date: `${ym}-20`, type: "개인주유" },
+      { date: `${ym}-21`, type: "개인사용" },
+      { date: `${ym}-21`, type: "업무" },
+    ]),
+  );
+  await ready();
+  await waitFor(() => expect(cell("21").className).toContain("is-driven"));
+  expect(cell("20").className).not.toContain("is-driven");
+  press("20");
+  fireEvent.change(screen.getByPlaceholderText(/휴무 사유/), { target: { value: "연차" } });
+  fireEvent.click(screen.getByText("휴무 저장"));
+  await screen.findByText(/휴무를 저장했습니다/);
+  expect(salesHolidayApi.save.mock.calls).toEqual([[`${ym}-20`, "연차"]]);
+});
+
+test("👤 대신 적기 – 그 사람 휴무 · 운행을 X-View-As 로 부르고 저장", async () => {
+  const { salesViewAsHolidayApis } = require("../../../api/salesViewAs");
+  const other = {
+    api: { getMine: jest.fn(() => ok([])), save: jest.fn((d, r) => ok({ date: d, reason: r })), remove: jest.fn() },
+    drivingApi: { getDriving: jest.fn(() => ok([{ date: `${ym}-21`, type: "업무" }])) },
+  };
+  salesViewAsHolidayApis.mockImplementation(() => other);
+  render(<SalesHolidayTab viewAs={{ username: "kim", name: "김영업" }} />);
+  await waitFor(() => expect(cell("21").className).toContain("is-driven"));
+  expect(salesViewAsHolidayApis).toHaveBeenCalledWith("kim");
+  expect(salesHolidayApi.getMine).not.toHaveBeenCalled();
+  expect(salesApi.getDriving).not.toHaveBeenCalled();
+  press("20");
+  fireEvent.change(screen.getByPlaceholderText(/휴무 사유/), { target: { value: "연차" } });
+  fireEvent.click(screen.getByText("휴무 저장"));
+  await screen.findByText(/휴무를 저장했습니다/);
+  expect(other.api.save.mock.calls).toEqual([[`${ym}-20`, "연차"]]);
 });

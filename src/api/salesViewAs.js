@@ -32,3 +32,17 @@ export function salesViewAsApis({ username }) {
   };
   return { api, holidayApi };
 }
+
+// 🏖 영업 정산관리에서 그 사람 휴무를 대신 적을 때 – 영업 본인과 같은 /sales-holiday 를 X-View-As 로 부름
+//   drivingApi: 그 사람 운행 기록 (업무 · 주유가 있는 날은 휴무로 못 적게)
+export function salesViewAsHolidayApis(username) {
+  const http = viewAsHttp(username);
+  return {
+    api: {
+      getMine: (y, m) => http.get(`/sales-holiday`, { params: { year: y, month: m } }),
+      save: (date, reason) => http.post(`/sales-holiday`, { date, reason }),
+      remove: (date) => http.delete(`/sales-holiday`, { params: { date } }),
+    },
+    drivingApi: makeSalesFormApi(http),
+  };
+}

@@ -1,9 +1,11 @@
 // 🏖 영업 휴무 (영업 사원 본인): 쉬는 날(기간)과 사유를 적음
-// 표시만 하는 용도 – 운행 입력을 막지 않음. 적은 날은 📈 영업 정산 통계에 휴무 색으로 나옴
+//   viewAs={사람}: 📊 영업 정산관리에서 관리자가 그 사람 휴무를 대신 적음 (X-View-As, 규칙은 본인과 같음)
+// 휴무인 날은 영업 정산에 업무 · 주유를 못 넣음 (개인사용 · 개인주유는 됨). 적은 날은 📈 영업 정산 통계에 휴무 색으로 나옴
 // 기간 고르기: ① 달력에서 끌기(드래그) ② 시작 날 → 끝나는 날 차례로 누르기 ③ 기간 칸에 직접 입력
 // 서버에는 하루 한 줄로 저장, 화면에서는 연달아 같은 사유인 날을 한 띠로 이어서 보여 줌
-import { useCallback, useEffect, useRef, useState } from "react";
-import { salesHolidayApi as api, salesApi } from "../../../api/sales";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { salesHolidayApi, salesApi } from "../../../api/sales";
+import { salesViewAsHolidayApis } from "../../../api/salesViewAs";
 import { toDateStr } from "../../../utils/dateUtils";
 import { WEEKDAYS, calendarWeeks } from "../GuidadminecategoryTab/guideDetailStats";
 import {
@@ -18,12 +20,23 @@ import {
 import "./SalesHolidayTab.css";
 
 const sortPair = (a, b) => (a <= b ? [a, b] : [b, a]);
+// 쉬는 날에도 쓰는 기록 – 이것만 있는 날은 휴무로 적을 수 있음
+const PERSONAL_TYPES = ["개인사용", "개인주유"];
 
-export default function SalesHolidayTab() {
+export default function SalesHolidayTab({ viewAs = null, initialYear, initialMonth } = {}) {
   const now = new Date();
   const today = toDateStr(now);
-  const [year, setYear] = useState(now.getFullYear());
-  const [month, setMonth] = useState(now.getMonth() + 1);
+  const [year, setYear] = useState(initialYear || now.getFullYear());
+  const [month, setMonth] = useState(initialMonth || now.getMonth() + 1);
+  const viewAsName = viewAs?.username;
+  // 본인: 내 휴무 · 내 운행 / 대신 적기: 그 사람 휴무 · 그 사람 운행
+  const { api, drivingApi } = useMemo(
+    () =>
+      viewAsName
+        ? salesViewAsHolidayApis(viewAsName)
+        : { api: salesHolidayApi, drivingApi: salesApi },
+    [viewAsName],
+  );
   const [list, setList] = useState([]); // [{ date, reason }]
   const [drivenDates, setDrivenDates] = useState(new Set()); // 운행 기록이 있는 날 (초록)
   // 입력 창: null | { mode: "new" | "edit", start, end, reason, orig: [고치기 전 날짜] }
@@ -40,22 +53,27 @@ export default function SalesHolidayTab() {
       .getMine(year, month)
       .then((r) => setList(r.data || []))
       .catch(() => setError("휴무를 불러오지 못했습니다."));
-  }, [year, month]);
+  }, [api, year, month]);
 
   useEffect(() => {
     load();
   }, [load]);
   // 영업 정산에 운행 기록이 있는 날 – 휴무와 겹치면 알려 주려고 (실패해도 휴무는 그대로)
+  //   개인사용 · 개인주유는 쉬는 날에 쓰는 거라 빼고, 업무 · 주유(법인)만 운행으로 봄
   useEffect(() => {
     let alive = true;
-    salesApi
+    drivingApi
       .getDriving(year, month)
-      .then((r) => alive && setDrivenDates(new Set((r.data || []).map((d) => d.date))))
+      .then(
+        (r) =>
+          alive &&
+          setDrivenDates(new Set((r.data || []).filter((d) => !PERSONAL_TYPES.includes(d.type)).map((d) => d.date))),
+      )
       .catch(() => alive && setDrivenDates(new Set()));
     return () => {
       alive = false;
     };
-  }, [year, month]);
+  }, [drivingApi, year, month]);
 
   const runs = holidayRuns(list);
   const byDate = runByDate(runs);
@@ -237,7 +255,7 @@ export default function SalesHolidayTab() {
         <span>👆 <b>시작 날 → 끝나는 날</b> 차례로 누르기</span>
         <span>🏖 보라색 휴무를 누르면 고치기 · 취소</span>
         <span>
-          <i className="shd-dot" /> 초록 = 운행 기록 있는 날 (휴무로 못 적음)
+          <i className="shd-dot" /> 초록 = 업무 · 주유 기록 있는 날 (휴무로 못 적음, 개인사용 · 개인주유는 괜찮음)
         </span>
       </div>
 

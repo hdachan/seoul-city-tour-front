@@ -5,6 +5,18 @@ import "./sales.css";
 // 전체 통계 인쇄 – 비고 칸에 적을 내용 (성명 기준)
 const PRINT_NOTES = { 김성원: "경유", 김윤식: "bus" };
 
+// 휴무인 날 달력 칸 설명 뒤에 붙는 글
+//   업무 · 주유(법인) 기록 있음 → " · ⚠ 업무 기록 있음"
+//   개인사용만 → " · 개인사용 12km" (거리 0이면 " · 개인 기록 있음")
+//   예전 서버(workDates 없음) → 예전처럼 " (기록 있음)"
+export const offNote = (u, date, hasEntry) => {
+  if (!hasEntry) return "";
+  if (!Array.isArray(u.workDates)) return " (기록 있음)";
+  if (u.workDates.includes(date)) return " · ⚠ 업무 기록 있음";
+  const km = Number(u.personalKmByDate?.[date]) || 0;
+  return km > 0 ? ` · 개인사용 ${km.toLocaleString()}km` : " · 개인 기록 있음";
+};
+
 export default function TotalStats({
   summary,
   year,
@@ -496,7 +508,7 @@ export default function TotalStats({
                         <div
                           key={dateStr}
                           title={`${month}/${day}${
-                            isOff ? ` 휴무: ${offMap[dateStr]}${hasEntry ? " (운행 기록 있음)" : ""}` : hasEntry ? " ✓" : " 미입력"
+                            isOff ? ` 휴무: ${offMap[dateStr]}${offNote(u, dateStr, hasEntry)}` : hasEntry ? " ✓" : " 미입력"
                           }`}
                           style={{
                             width: "16px",

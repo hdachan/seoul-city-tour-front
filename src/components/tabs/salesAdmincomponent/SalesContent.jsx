@@ -31,6 +31,9 @@ import {
   isPersonal,
 } from "./salesShared";
 
+// 휴무인 날 못 넣는 운행 구분
+const WORK_TYPES = ["업무", "주유"];
+
 // 기준일(YYYY-MM-DD)이 속한 주의 월요일 / 일요일
 const getWeekMonday = (dateStr) => {
   const [y, m, dd] = dateStr.split("-").map(Number);
@@ -82,7 +85,7 @@ export default function SalesContent({ viewAs = null, initialYear, initialMonth 
   const [monthDriving, setMonthDriving] = useState([]);
   const [monthStartMeter, setMonthStartMeter] = useState(0); // 지난달 마지막 미터기
   const [receipts, setReceipts] = useState([]);
-  const [holidays, setHolidays] = useState({}); // 🏖 휴무 { "YYYY-MM-DD": 사유 } – 표시만 (입력은 막지 않음)
+  const [holidays, setHolidays] = useState({}); // 🏖 휴무 { "YYYY-MM-DD": 사유 } – 휴무인 날은 업무 · 주유 못 넣음
 
   // 선택 날짜 관련
   const [selectedDate, setSelectedDate] = useState(TODAY);
@@ -444,6 +447,11 @@ export default function SalesContent({ viewAs = null, initialYear, initialMonth 
           ? "잠긴 주입니다. 입력할 수 없습니다."
           : `${drivingForm.startDate} 은 잠긴 주라 이 날짜로 옮길 수 없어요. 잠금이 풀린 날짜를 골라주세요.`,
       );
+      return;
+    }
+    // 🏖 휴무인 날은 업무 · 주유(법인) 못 넣음 (개인사용 · 개인주유는 됨) – 서버에서도 막음
+    if (WORK_TYPES.includes(drivingForm.type) && holidays[drivingForm.startDate] !== undefined) {
+      setError(`${drivingForm.startDate} 은 휴무로 적은 날이라 ${drivingForm.type}를 넣을 수 없어요. 일했다면 영업 휴무에서 먼저 지워 주세요.`);
       return;
     }
     if (meterTooLow) {
