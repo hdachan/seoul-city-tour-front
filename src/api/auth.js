@@ -95,8 +95,11 @@ export const fetchAdminExpenseCategories = (tourNameId) =>
   client.get(
     `/guide-admin/expense-categories${tourNameId ? `?tourNameId=${tourNameId}` : ""}`
   );
-export const addExpenseCategory = (name, tourNameId) =>
-  client.post(`/guide-admin/expense-categories`, { name, tourNameId });
+export const addExpenseCategory = (name, tourNameId, keywords) =>
+  client.post(`/guide-admin/expense-categories`, { name, tourNameId, keywords });
+// 💡 찾는 말 수정 (sameName: 다른 투어의 같은 이름 항목에도 똑같이)
+export const updateExpenseCategoryKeywords = (id, keywords, sameName) =>
+  client.put(`/guide-admin/expense-categories/${id}/keywords`, { keywords, sameName });
 export const deleteExpenseCategory = (id) =>
   client.delete(`/guide-admin/expense-categories/${id}`);
 export const fetchTourNames = () => client.get(`/guide-form/tour-names`);

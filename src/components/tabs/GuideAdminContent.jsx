@@ -46,6 +46,8 @@ import { wholeNumberProps } from "../../utils/wholeNumberInput";
 import MoneyInput from "./MoneyInput";
 import DayMemo from "./DayMemo";
 import FeeOptions, { feeOptionsError, feeOptionsText } from "./FeeOptions";
+import ExpenseSuggestModal from "./ExpenseSuggestModal";
+import { suggestExpenseCategories } from "../../utils/expenseSuggest";
 import {
   expenseUnit,
   expenseAmountLabel,
@@ -189,6 +191,8 @@ export default function GuideAdminContent() {
   const isPrivateIncome = isPrivateTour(incomeForm.tourName); // 금액 = 총액, 인원 한 칸
   const tourOptions = useTourOptions(incomeForm.tourName, fetchGuideTourOptions);
   const [expenseForm, setExpenseForm] = useState({});
+  // 💡 기타로 적었는데 이미 있는 항목과 맞을 때 팝업 { matches }
+  const [expenseSuggest, setExpenseSuggest] = useState(null);
   const [dailyFeeForm, setDailyFeeForm] = useState({});
 
   const years = Array.from({ length: 5 }, (_, i) => now.getFullYear() - 2 + i);
@@ -434,8 +438,12 @@ export default function GuideAdminContent() {
       setExpenseModal({ mode: "edit", data: row });
     }
   };
-  const handleSubmitExpense = async (e) => {
+  const handleSubmitExpense = (e) => {
     e.preventDefault();
+    submitExpense(expenseForm);
+  };
+  // skipSuggest: 팝업에서 이미 고른 뒤라 다시 묻지 않음
+  const submitExpense = async (expenseForm, { skipSuggest = false } = {}) => {
     setError("");
     const requiredError = expenseRequiredError(expenseForm);
     if (requiredError) {
@@ -446,6 +454,14 @@ export default function GuideAdminContent() {
     if (isEtcExpense(expenseForm.expenseType) && !(expenseForm.memo || "").trim()) {
       setError("기타는 비고에 내용을 적어주세요.");
       return;
+    }
+    // 💡 기타인데 비고가 이미 있는 항목과 맞으면 먼저 물어봄
+    if (!skipSuggest && isEtcExpense(expenseForm.expenseType)) {
+      const matches = suggestExpenseCategories(expenseForm.memo, expenseCategories);
+      if (matches.length > 0) {
+        setExpenseSuggest({ matches });
+        return;
+      }
     }
     // 북한책은 권수만 적음 (금액 칸 없음 → 0원으로 저장)
     const payload = isBookExpense(expenseForm.expenseType)
@@ -2132,6 +2148,24 @@ export default function GuideAdminContent() {
                 </form>
               </div>
             </div>
+          )}
+
+          {expenseModal.mode && expenseSuggest && (
+            <ExpenseSuggestModal
+              memo={expenseForm.memo}
+              matches={expenseSuggest.matches}
+              onClose={() => setExpenseSuggest(null)}
+              onKeep={() => {
+                setExpenseSuggest(null);
+                submitExpense(expenseForm, { skipSuggest: true });
+              }}
+              onPick={(name) => {
+                const next = { ...expenseForm, expenseType: name };
+                setExpenseSuggest(null);
+                setExpenseForm(next);
+                submitExpense(next, { skipSuggest: true });
+              }}
+            />
           )}
 
           {/* 일비 모달 */}

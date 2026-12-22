@@ -21,6 +21,8 @@ import { wholeNumberProps } from "../../utils/wholeNumberInput";
 import MoneyInput from "./MoneyInput";
 import DayMemo from "./DayMemo";
 import FeeOptions, { feeOptionsError, feeOptionsText } from "./FeeOptions";
+import ExpenseSuggestModal from "./ExpenseSuggestModal";
+import { suggestExpenseCategories } from "../../utils/expenseSuggest";
 import {
   isBookExpense,
   expenseRequiredError, isEtcExpense,
@@ -162,6 +164,8 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
 
   const [incomeForm, setIncomeForm] = useState(emptyIncome);
   const [expenseForm, setExpenseForm] = useState(emptyExpense);
+  // 💡 기타로 적었는데 이미 있는 항목과 맞을 때 팝업 { matches }
+  const [expenseSuggest, setExpenseSuggest] = useState(null);
   const [dailyFeeForm, setDailyFeeForm] = useState(emptyFee);
 
   const load = async (y, m) => {
@@ -375,8 +379,13 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
     }
   };
 
-  const handleSubmitExpense = async (e) => {
+  const handleSubmitExpense = (e) => {
     e.preventDefault();
+    submitExpense(expenseForm);
+  };
+
+  // skipSuggest: 팝업에서 이미 고른 뒤라 다시 묻지 않음
+  const submitExpense = async (expenseForm, { skipSuggest = false } = {}) => {
     setError("");
     setSuccess("");
     if (checkLocked()) return;
@@ -395,6 +404,14 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
     if (isEtcExpense(expenseForm.expenseType) && !(expenseForm.memo || "").trim()) {
       setError("기타는 비고에 내용을 적어주세요.");
       return;
+    }
+    // 💡 기타인데 비고가 이미 있는 항목과 맞으면 먼저 물어봄
+    if (!skipSuggest && isEtcExpense(expenseForm.expenseType)) {
+      const matches = suggestExpenseCategories(expenseForm.memo, expenseCategories);
+      if (matches.length > 0) {
+        setExpenseSuggest({ matches });
+        return;
+      }
     }
     const payload = isBook ? { ...expenseForm, amount: 0 } : { ...expenseForm };
     try {
@@ -1912,6 +1929,24 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
             </form>
           </div>
         </div>
+      )}
+
+      {expenseModal.mode && expenseSuggest && (
+        <ExpenseSuggestModal
+          memo={expenseForm.memo}
+          matches={expenseSuggest.matches}
+          onClose={() => setExpenseSuggest(null)}
+          onKeep={() => {
+            setExpenseSuggest(null);
+            submitExpense(expenseForm, { skipSuggest: true });
+          }}
+          onPick={(name) => {
+            const next = { ...expenseForm, expenseType: name };
+            setExpenseSuggest(null);
+            setExpenseForm(next);
+            submitExpense(next, { skipSuggest: true });
+          }}
+        />
       )}
 
       {/* 일비 모달 */}
