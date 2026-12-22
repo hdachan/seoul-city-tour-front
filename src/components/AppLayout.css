@@ -164,6 +164,42 @@
   text-overflow: ellipsis;
 }
 
+/* ☰ 메뉴 접기 (PC) – 아이콘만 남김, 마우스 올리면 이름 (.al-nav-tip) */
+.al-nav-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin-right: 4px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #fff;
+  color: #374151;
+  font-size: 17px;
+  cursor: pointer;
+}
+.al-nav-toggle:hover { background: #f3f4f6; }
+.al-sidebar { transition: width 0.15s; }
+.al-sidebar.is-collapsed { width: 60px; overflow-x: hidden; }
+.al-sidebar.is-collapsed .al-nav-section,
+.al-sidebar.is-collapsed .al-nav-label { display: none; }
+.al-sidebar.is-collapsed .al-nav-item { justify-content: center; padding: 12px 0; }
+.al-sidebar.is-collapsed .al-nav-icon { font-size: 18px; }
+.al-nav-tip {
+  position: fixed;
+  left: 66px;
+  transform: translateY(-50%);
+  z-index: 200;
+  padding: 5px 9px;
+  border-radius: 4px;
+  background: #1f2937;
+  color: #fff;
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 /* ── 메인 ── */
 .al-main {
   flex: 1;
@@ -567,6 +603,10 @@
 @media (max-width: 768px) {
   /* 사이드바 숨기고 바텀 네비 표시 */
   .al-sidebar {
+    display: none;
+  }
+  .al-nav-toggle,
+  .al-nav-tip {
     display: none;
   }
   .al-bottom-nav {

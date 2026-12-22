@@ -64,6 +64,9 @@ const ROLE_LABEL = {
   ROLE_DEV: "개발자",
 };
 
+// ☰ 왼쪽 메뉴 접힘 (localStorage)
+export const NAV_COLLAPSED_KEY = "navCollapsed";
+
 export default function AppLayout() {
   const role = getRoleFromToken();
   const name =
@@ -73,6 +76,21 @@ export default function AppLayout() {
   const [active, setActive] = useState("");
   const [loading, setLoading] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
+  // ☰ PC 왼쪽 메뉴 접기 (아이콘만) – 이 기기에 기억 (휴대폰은 아래 메뉴라 상관없음)
+  const [navCollapsed, setNavCollapsed] = useState(() => localStorage.getItem(NAV_COLLAPSED_KEY) === "1");
+  const [navTip, setNavTip] = useState(null); // 접혔을 때 마우스 올린 메뉴 이름 { label, top }
+  const toggleNav = () => {
+    setNavTip(null);
+    setNavCollapsed((v) => {
+      const next = !v;
+      try {
+        localStorage.setItem(NAV_COLLAPSED_KEY, next ? "1" : "0");
+      } catch {
+        /* 저장 못 해도 화면은 바뀜 */
+      }
+      return next;
+    });
+  };
   const [pwOpen, setPwOpen] = useState(false); // 내 비밀번호 변경
 
   // 탭 권한은 대시보드를 열 때마다 서버에서 최신으로 받아옴
@@ -222,6 +240,16 @@ export default function AppLayout() {
       {/* 헤더 */}
       <header className="al-header">
         <div className="al-header-left">
+          <button
+            type="button"
+            className="al-nav-toggle"
+            onClick={toggleNav}
+            title={navCollapsed ? "메뉴 펼치기" : "메뉴 접기"}
+            aria-label={navCollapsed ? "메뉴 펼치기" : "메뉴 접기"}
+            aria-expanded={!navCollapsed}
+          >
+            ☰
+          </button>
           {/* 로고 누르면 새로고침 (로그인 · 보던 탭은 그대로) */}
           <button type="button" className="al-logo-btn" onClick={() => window.location.reload()} title="새로고침" aria-label="새로고침">
             <img className="al-logo-img" src={`${process.env.PUBLIC_URL}/logo-full.png`} alt="Seoul City Tour" />
@@ -256,19 +284,31 @@ export default function AppLayout() {
 
       <div className="al-body">
         {/* 데스크탑 사이드바 */}
-        <nav className="al-sidebar">
+        <nav className={`al-sidebar${navCollapsed ? " is-collapsed" : ""}`} onScroll={() => setNavTip(null)}>
           <div className="al-nav-section">메뉴</div>
           {visibleTabs.map((item) => (
             <button
               key={item.id}
               className={`al-nav-item ${active === item.id ? "active" : ""}`}
               onClick={() => setActive(item.id)}
+              aria-label={navCollapsed ? item.label : undefined}
+              onMouseEnter={(e) => {
+                if (!navCollapsed) return;
+                const r = e.currentTarget.getBoundingClientRect();
+                setNavTip({ label: item.label, top: r.top + r.height / 2 });
+              }}
+              onMouseLeave={() => setNavTip(null)}
             >
               <span className="al-nav-icon">{item.icon}</span>
               <span className="al-nav-label">{item.label}</span>
             </button>
           ))}
         </nav>
+        {navCollapsed && navTip && (
+          <div className="al-nav-tip" style={{ top: navTip.top }} role="tooltip">
+            {navTip.label}
+          </div>
+        )}
 
         {/* 메인 */}
         <main className="al-main">
