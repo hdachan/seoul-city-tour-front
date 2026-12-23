@@ -25,6 +25,21 @@ export default function GuideCategoryTab({
   const [newExpenseCategory, setNewExpenseCategory] = useState("");
   const [selectedTourForExpense, setSelectedTourForExpense] = useState("");
   const [newExpenseKeywords, setNewExpenseKeywords] = useState("");
+  // 💸 지출 카테고리를 투어별로 묶음 (투어 목록 순서, 투어를 골랐으면 그 투어만, 전체면 항목 없는 투어도 보여줌)
+  const expenseGroups = (() => {
+    const shown = selectedTourForExpense
+      ? tourNames.filter((t) => String(t.id) === String(selectedTourForExpense))
+      : tourNames;
+    const groups = shown.map((t) => ({
+      key: t.id,
+      name: t.name,
+      items: expenseCategories.filter((c) => c.tourNameId === t.id),
+    }));
+    const known = new Set(tourNames.map((t) => t.id));
+    const orphan = expenseCategories.filter((c) => !known.has(c.tourNameId));
+    if (orphan.length) groups.push({ key: "none", name: "(투어 없음)", items: orphan });
+    return groups;
+  })();
   // 💡 찾는 말 고치는 중인 줄 { id, text, sameName }
   const [kwEdit, setKwEdit] = useState(null);
 
@@ -282,27 +297,31 @@ export default function GuideCategoryTab({
             <table className="gf-table ga-fit-table">
               <thead>
                 <tr>
-                  <th>투어</th>
                   <th>카테고리명</th>
                   <th>찾는 말</th>
                   <th style={{ width: "70px" }}></th>
                 </tr>
               </thead>
               <tbody>
-                {expenseCategories.length === 0 ? (
+                {expenseGroups.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="empty">
+                    <td colSpan={3} className="empty">
                       없음
                     </td>
                   </tr>
                 ) : (
-                  expenseCategories.map((c) => (
-                    <tr key={c.id}>
-                      <td style={{ fontSize: "12px", color: "#888" }}>
-                        {tourNames.find((t) => t.id === c.tourNameId)?.name ||
-                          "-"}
+                  expenseGroups.flatMap((g) => [
+                    <tr key={`g-${g.key}`} className="cat-group">
+                      <td colSpan={3}>
+                        🚌 {g.name}
+                        <span className="cat-group-count">
+                          {g.items.length ? `${g.items.length}개` : "항목 없음"}
+                        </span>
                       </td>
-                      <td style={{ fontWeight: 500 }}>{c.name}</td>
+                    </tr>,
+                    ...g.items.map((c) => (
+                    <tr key={c.id}>
+                      <td className="cat-name">{c.name}</td>
                       <td className="kw-cell">
                         {kwEdit?.id === c.id ? (
                           <div className="kw-edit">
@@ -379,7 +398,8 @@ export default function GuideCategoryTab({
                         </button>
                       </td>
                     </tr>
-                  ))
+                    )),
+                  ])
                 )}
               </tbody>
             </table>
