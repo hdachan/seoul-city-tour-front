@@ -230,7 +230,12 @@ function FeeList({ dailyFees }) {
             <b className="gds-rep">일비</b>
             <b className="gds-money is-fee">{won(d.amount)}</b>
           </div>
-          {d.options?.length > 0 && <div className="gds-item-sub">{d.options.join(", ")}</div>}
+          {/* 일비옵션은 늘 한 줄 (안 고른 것도 안 고름으로 보여서 빠진 건지 헷갈리지 않게) */}
+          <div className="gds-item-sub">
+            <span className={d.options?.length ? "gds-memo" : "gds-memo gds-none"}>
+              일비옵션 · {d.options?.length ? d.options.join(", ") : "안 고름"}
+            </span>
+          </div>
         </div>
       ))}
     </div>

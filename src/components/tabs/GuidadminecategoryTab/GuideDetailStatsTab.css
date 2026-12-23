@@ -221,3 +221,4 @@
 .gds-table tfoot td { font-weight: 700; background: #f3f4f6; border-top: 2px solid #9ca3af; border-bottom: none; }
 .gds-table .is-sub td { background: #fafafa; color: #6b7280; font-size: 12px; }
 .gds-table .is-sub td:first-child { padding-left: 28px; }
+.gds-memo.gds-none { color: #9ca3af; }
