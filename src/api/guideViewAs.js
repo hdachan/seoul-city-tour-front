@@ -27,6 +27,7 @@ export function guideViewAsApi(username) {
     addGuideExpense: (data) => http.post(`/guide-form/expense`, data),
     updateGuideExpense: (id, data) => http.put(`/guide-form/expense/${id}`, data),
     deleteGuideExpense: (id) => http.delete(`/guide-form/expense/${id}`),
+    checkGuideExpenseCount: (id) => http.put(`/guide-form/expense/${id}/count-checked`),
     fetchGuideDailyFee: (year, month) => http.get(`/guide-form/daily-fee${q(year, month)}`),
     fetchGuideFeeOptions: () => http.get(`/guide-form/daily-fee-options`),
     addGuideDailyFee: (amount, date, options) => http.post(`/guide-form/daily-fee`, { amount, date, options }),

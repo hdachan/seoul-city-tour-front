@@ -135,6 +135,9 @@ export const updateGuideExpense = (id, data) =>
   client.put(`/guide-form/expense/${id}`, data);
 export const deleteGuideExpense = (id) =>
   client.delete(`/guide-form/expense/${id}`);
+// 🔁 금액 · 인원 "맞아요" (제대로 적었다고 확인 → 빨간 상자에서 빠짐)
+export const checkGuideExpenseCount = (id) =>
+  client.put(`/guide-form/expense/${id}/count-checked`);
 export const fetchGuideDailyFee = (year, month) =>
   client.get(
     `/guide-form/daily-fee${year ? `?year=${year}&month=${month}` : ""}`
@@ -192,6 +195,8 @@ export const updateAdminExpense = (id, data) =>
   client.put(`/guide-admin/expense/${id}`, data);
 export const deleteAdminExpense = (id) =>
   client.delete(`/guide-admin/expense/${id}`);
+export const checkAdminExpenseCount = (id) =>
+  client.put(`/guide-admin/expense/${id}/count-checked`);
 export const fetchAdminGuideDailyFee = (guideUsername, year, month) =>
   client.get(`/guide-admin/daily-fee`, {
     params: { guideUsername, year, month },

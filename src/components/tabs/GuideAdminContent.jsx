@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import GuideSettleList from "./GuidadminecategoryTab/GuideSettleList";
 import GuideCategoryTab from "./GuidadminecategoryTab/GuideCategoryTab";
 import FeeOptionTab from "./GuidadminecategoryTab/FeeOptionTab";
+import SwapCheckTab from "./GuidadminecategoryTab/SwapCheckTab";
 import { isPrivateTour } from "../../utils/guideTour";
 import LockedDate, { weekdayOf } from "./LockedDate";
 import IncomeOptions, {
@@ -31,6 +32,7 @@ import {
   addAdminExpense,
   updateAdminExpense,
   deleteAdminExpense,
+  checkAdminExpenseCount,
   fetchAdminGuideDailyFee,
   addAdminDailyFee,
   updateAdminDailyFee,
@@ -47,6 +49,8 @@ import MoneyInput from "./MoneyInput";
 import DayMemo from "./DayMemo";
 import FeeOptions, { feeOptionsError, feeOptionsText } from "./FeeOptions";
 import ExpenseSuggestModal from "./ExpenseSuggestModal";
+import { SwapCheckModal, SwapIssues, SwapLiveWarning } from "./SwapCheck";
+import { needsSwapCheck, swapIssues, swapped } from "../../utils/swapCheck";
 import { suggestExpenseCategories } from "../../utils/expenseSuggest";
 import {
   expenseUnit,
@@ -193,6 +197,8 @@ export default function GuideAdminContent() {
   const [expenseForm, setExpenseForm] = useState({});
   // 💡 기타로 적었는데 이미 있는 항목과 맞을 때 팝업 { matches }
   const [expenseSuggest, setExpenseSuggest] = useState(null);
+  // 🔁 금액 · 인원이 바뀐 것 같을 때 저장 전에 물어봄 { level, form }
+  const [swapCheck, setSwapCheck] = useState(null);
   const [dailyFeeForm, setDailyFeeForm] = useState({});
 
   const years = Array.from({ length: 5 }, (_, i) => now.getFullYear() - 2 + i);
@@ -443,7 +449,8 @@ export default function GuideAdminContent() {
     submitExpense(expenseForm);
   };
   // skipSuggest: 팝업에서 이미 고른 뒤라 다시 묻지 않음
-  const submitExpense = async (expenseForm, { skipSuggest = false } = {}) => {
+  // skipSwap: 금액 · 인원 확인 팝업에서 이미 고른 뒤
+  const submitExpense = async (expenseForm, { skipSuggest = false, skipSwap = false } = {}) => {
     setError("");
     const requiredError = expenseRequiredError(expenseForm);
     if (requiredError) {
@@ -460,6 +467,14 @@ export default function GuideAdminContent() {
       const matches = suggestExpenseCategories(expenseForm.memo, expenseCategories);
       if (matches.length > 0) {
         setExpenseSuggest({ matches });
+        return;
+      }
+    }
+    // 🔁 금액 · 인원이 바뀐 것 같으면 먼저 물어봄
+    if (!skipSwap) {
+      const level = needsSwapCheck(expenseForm, expenseModal.mode === "edit" ? expenseModal.data : null);
+      if (level) {
+        setSwapCheck({ level, form: expenseForm });
         return;
       }
     }
@@ -748,6 +763,18 @@ export default function GuideAdminContent() {
     </div>
   );
 
+  // 🔁 금액·인원 확인 탭에서 [열기] → 그 가이드 · 그날 지출 (관리자 화면)
+  const openSwapRow = (e) => {
+    const [y, m] = e.date.split("-").map(Number);
+    setYear(y);
+    setMonth(m);
+    setSelectedDate(e.date);
+    setViewMode("admin");
+    setSelectedGuide({ username: e.guideUsername, name: e.guideName });
+    setActiveTab("expense");
+    setActiveMainTab("list");
+  };
+
   // 일비 관리 탭의 안내 문구 (정산 목록 탭과 같은 모양)
   const feeAlertJsx = (
     <>
@@ -796,6 +823,12 @@ export default function GuideAdminContent() {
           >
             💵 일비 관리
           </button>
+          <button
+            className={`gf-tab ${activeMainTab === "swap-check" ? "active" : ""}`}
+            onClick={() => setActiveMainTab("swap-check")}
+          >
+            🔁 금액·인원 확인
+          </button>
         </div>
 
         <GuideCategoryTab
@@ -811,6 +844,18 @@ export default function GuideAdminContent() {
           <>
             {feeAlertJsx}
             <FeeOptionTab setSuccess={setSuccess} setError={setError} />
+          </>
+        )}
+        {activeMainTab === "swap-check" && (
+          <>
+            {feeAlertJsx}
+            <SwapCheckTab
+              year={year}
+              month={month}
+              setError={setError}
+              setSuccess={setSuccess}
+              onOpen={openSwapRow}
+            />
           </>
         )}
 
@@ -889,6 +934,12 @@ export default function GuideAdminContent() {
         >
           💵 일비 관리
         </button>
+        <button
+          className={`gf-tab ${activeMainTab === "swap-check" ? "active" : ""}`}
+          onClick={() => setActiveMainTab("swap-check")}
+        >
+          🔁 금액·인원 확인
+        </button>
       </div>
 
       {/* 카테고리 탭 (목록 화면과 같은 공용 화면 – 투어 옵션 포함) */}
@@ -905,6 +956,18 @@ export default function GuideAdminContent() {
         <>
           {feeAlertJsx}
           <FeeOptionTab setSuccess={setSuccess} setError={setError} />
+        </>
+      )}
+      {activeMainTab === "swap-check" && (
+        <>
+          {feeAlertJsx}
+          <SwapCheckTab
+            year={year}
+            month={month}
+            setError={setError}
+            setSuccess={setSuccess}
+            onOpen={openSwapRow}
+          />
         </>
       )}
 
@@ -944,6 +1007,24 @@ export default function GuideAdminContent() {
               {isLocked ? "🔒 잠긴 달입니다. 가이드는 입력 · 수정할 수 없어요." : "🔓 가이드가 입력할 수 있는 달입니다."}
             </span>
           </div>
+
+          {/* 🔁 그 달 금액 · 인원이 바뀐 것 같은 지출 – 누르면 그날 지출로 */}
+          <SwapIssues
+            issues={swapIssues(expenses)}
+            onPick={(e) => {
+              setSelectedDate(e.date);
+              setActiveTab("expense");
+            }}
+            onCheck={async (e) => {
+              if (!window.confirm(`${e.expenseType} · ${Number(e.amount).toLocaleString()}원 × ${Number(e.headcount).toLocaleString()}명\n제대로 적은 거 맞아요? 누르면 확인할 지출에서 빠져요.`)) return;
+              try {
+                await checkAdminExpenseCount(e.id);
+                loadDetail();
+              } catch (err) {
+                setError(err.response?.data?.error || "확인 실패");
+              }
+            }}
+          />
 
           <div
             style={{
@@ -2111,6 +2192,7 @@ export default function GuideAdminContent() {
                         type="number"
                         {...wholeNumberProps}
                         placeholder={expenseUnit(expenseForm.expenseType)}
+                        className={needsSwapCheck(expenseForm, expenseModal.mode === "edit" ? expenseModal.data : null) ? "swap-bad" : undefined}
                         value={expenseForm.headcount || ""}
                         onChange={(e) =>
                           setExpenseForm({
@@ -2121,6 +2203,7 @@ export default function GuideAdminContent() {
                       />
                     </div>
                   </div>
+                  <SwapLiveWarning form={expenseForm} row={expenseModal.mode === "edit" ? expenseModal.data : null} />
                   <div className="field">
                     <label>비고{isEtcExpense(expenseForm.expenseType) ? " *" : ""}</label>
                     <input
@@ -2164,6 +2247,25 @@ export default function GuideAdminContent() {
                 setExpenseSuggest(null);
                 setExpenseForm(next);
                 submitExpense(next, { skipSuggest: true });
+              }}
+            />
+          )}
+
+          {expenseModal.mode && swapCheck && (
+            <SwapCheckModal
+              form={swapCheck.form}
+              level={swapCheck.level}
+              onClose={() => setSwapCheck(null)}
+              onKeep={() => {
+                const form = { ...swapCheck.form, countChecked: true }; // 그대로 저장 = 맞아요 (빨간 상자에 안 뜸)
+                setSwapCheck(null);
+                submitExpense(form, { skipSuggest: true, skipSwap: true });
+              }}
+              onSwap={() => {
+                const next = swapped(swapCheck.form);
+                setSwapCheck(null);
+                setExpenseForm(next);
+                submitExpense(next, { skipSuggest: true, skipSwap: true });
               }}
             />
           )}

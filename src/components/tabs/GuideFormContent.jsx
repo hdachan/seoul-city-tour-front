@@ -22,6 +22,8 @@ import MoneyInput from "./MoneyInput";
 import DayMemo from "./DayMemo";
 import FeeOptions, { feeOptionsError, feeOptionsText } from "./FeeOptions";
 import ExpenseSuggestModal from "./ExpenseSuggestModal";
+import { SwapCheckModal, SwapIssues, SwapLiveWarning } from "./SwapCheck";
+import { needsSwapCheck, swapIssues, swapped } from "../../utils/swapCheck";
 import { suggestExpenseCategories } from "../../utils/expenseSuggest";
 import {
   isBookExpense,
@@ -94,6 +96,7 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
     addGuideExpense,
     updateGuideExpense,
     deleteGuideExpense,
+    checkGuideExpenseCount,
     fetchGuideDailyFee,
     fetchGuideFeeOptions,
     addGuideDailyFee,
@@ -166,6 +169,8 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
   const [expenseForm, setExpenseForm] = useState(emptyExpense);
   // 💡 기타로 적었는데 이미 있는 항목과 맞을 때 팝업 { matches }
   const [expenseSuggest, setExpenseSuggest] = useState(null);
+  // 🔁 금액 · 인원이 바뀐 것 같을 때 저장 전에 물어봄 { level, form }
+  const [swapCheck, setSwapCheck] = useState(null);
   const [dailyFeeForm, setDailyFeeForm] = useState(emptyFee);
 
   const load = async (y, m) => {
@@ -385,7 +390,8 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
   };
 
   // skipSuggest: 팝업에서 이미 고른 뒤라 다시 묻지 않음
-  const submitExpense = async (expenseForm, { skipSuggest = false } = {}) => {
+  // skipSwap: 금액 · 인원 확인 팝업에서 이미 고른 뒤
+  const submitExpense = async (expenseForm, { skipSuggest = false, skipSwap = false } = {}) => {
     setError("");
     setSuccess("");
     if (checkLocked()) return;
@@ -410,6 +416,14 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
       const matches = suggestExpenseCategories(expenseForm.memo, expenseCategories);
       if (matches.length > 0) {
         setExpenseSuggest({ matches });
+        return;
+      }
+    }
+    // 🔁 금액 · 인원이 바뀐 것 같으면 먼저 물어봄
+    if (!skipSwap) {
+      const level = needsSwapCheck(expenseForm, expenseModal.mode === "edit" ? expenseModal.data : null);
+      if (level) {
+        setSwapCheck({ level, form: expenseForm });
         return;
       }
     }
@@ -699,6 +713,24 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
           ✅ {success}
         </div>
       )}
+
+      {/* 🔁 그 달 금액 · 인원이 바뀐 것 같은 지출 – 누르면 그날 지출로 */}
+      <SwapIssues
+        issues={swapIssues(expenses)}
+        onPick={(e) => {
+          setSelectedDate(e.date);
+          setActiveTab("expense");
+        }}
+        onCheck={async (e) => {
+          if (!window.confirm(`${e.expenseType} · ${Number(e.amount).toLocaleString()}원 × ${Number(e.headcount).toLocaleString()}명\n제대로 적은 거 맞아요? 누르면 확인할 지출에서 빠져요.`)) return;
+          try {
+            await checkGuideExpenseCount(e.id);
+            load(year, month);
+          } catch (err) {
+            setError(err.response?.data?.error || "확인 실패");
+          }
+        }}
+      />
 
       {/* 폰: 한 줄로 옆으로 넘김 (토탈 먼저) */}
       <div className="summary-grid gf-sum">
@@ -1886,6 +1918,7 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
                     type="number"
                     {...wholeNumberProps}
                     placeholder={expenseUnit(expenseForm.expenseType)}
+                    className={needsSwapCheck(expenseForm, expenseModal.mode === "edit" ? expenseModal.data : null) ? "swap-bad" : undefined}
                     value={expenseForm.headcount}
                     onChange={(e) =>
                       setExpenseForm({
@@ -1896,6 +1929,7 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
                   />
                 </div>
               </div>
+              <SwapLiveWarning form={expenseForm} row={expenseModal.mode === "edit" ? expenseModal.data : null} />
               {!isBookExpense(expenseForm.expenseType) && expenseForm.amount && expenseForm.headcount && (
                 <div className="total-preview">
                   {fmt(expenseForm.amount)} × {expenseForm.headcount}{expenseUnit(expenseForm.expenseType)} ={" "}
@@ -1945,6 +1979,25 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
             setExpenseSuggest(null);
             setExpenseForm(next);
             submitExpense(next, { skipSuggest: true });
+          }}
+        />
+      )}
+
+      {expenseModal.mode && swapCheck && (
+        <SwapCheckModal
+          form={swapCheck.form}
+          level={swapCheck.level}
+          onClose={() => setSwapCheck(null)}
+          onKeep={() => {
+            const form = { ...swapCheck.form, countChecked: true }; // 그대로 저장 = 맞아요 (빨간 상자에 안 뜸)
+            setSwapCheck(null);
+            submitExpense(form, { skipSuggest: true, skipSwap: true });
+          }}
+          onSwap={() => {
+            const next = swapped(swapCheck.form);
+            setSwapCheck(null);
+            setExpenseForm(next);
+            submitExpense(next, { skipSuggest: true, skipSwap: true });
           }}
         />
       )}

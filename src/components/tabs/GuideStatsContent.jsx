@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import * as guideApi from "../../api/auth";
 import { expenseUnit } from "../../utils/expenseUnit";
+import { monthMoney } from "../../utils/guideMonthMoney";
 import "./GuideStatsContent.css";
 
 const fmt = (n) => Number(n).toLocaleString();
@@ -11,12 +12,13 @@ const thisMonth = now.getMonth() + 1;
 
 // api / viewAs : 👤 관리자 대신 보기면 X-View-As 붙은 api 와 그 가이드 (없으면 본인)
 export default function GuideStatsContent({ api = guideApi, viewAs = null }) {
-  const { fetchGuideStats } = api;
+  const { fetchGuideStats, fetchGuideRecords } = api;
   const username = viewAs ? viewAs.username : sessionStorage.getItem("username");
   const displayName = viewAs ? viewAs.name || viewAs.username : sessionStorage.getItem("name") || username;
   const [year, setYear] = useState(thisYear);
   const [month, setMonth] = useState(thisMonth);
   const [stats, setStats] = useState(null);
+  const [records, setRecords] = useState(null); // 인삼 · 책 옵션 돈 보려고 (못 불러오면 null → 그 칸 없음)
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -27,8 +29,14 @@ export default function GuideStatsContent({ api = guideApi, viewAs = null }) {
   const loadStats = () => {
     setLoading(true);
     setError("");
-    fetchGuideStats(username, year, month)
-      .then((r) => setStats(r.data))
+    Promise.all([
+      fetchGuideStats(username, year, month),
+      fetchGuideRecords ? fetchGuideRecords(year, month).catch(() => null) : null,
+    ])
+      .then(([r, rec]) => {
+        setStats(r.data);
+        setRecords(Array.isArray(rec?.data) ? rec.data : null);
+      })
       .catch(() => setError("데이터를 불러오지 못했습니다."))
       .finally(() => setLoading(false));
   };
@@ -213,6 +221,42 @@ export default function GuideStatsContent({ api = guideApi, viewAs = null }) {
                 </div>
               );
             })()}
+
+          {/* 💰 그 달 합계 – 현금 · 카드 · 지출(현금) · 토탈, 인삼 · 책은 따로 */}
+          {(() => {
+            const m = monthMoney(stats, records);
+            const won = (n) => `${fmt(n)}원`;
+            return (
+              <div style={{ marginBottom: "4px" }}>
+                <h3 className="stats-section-title">{month}월 합계</h3>
+                <div className="stats-money">
+                  <div className="stats-money-box">
+                    <div className="stats-money-row"><span>현금</span><b className="c-cash">{won(m.cash)}</b></div>
+                    <div className="stats-money-row"><span>카드</span><b className="c-card">{won(m.card)}</b></div>
+                    <div className="stats-money-row"><span>지출 (현금)</span><b className="c-exp">{won(m.expCash)}</b></div>
+                    <div className="stats-money-row is-total">
+                      <span>토탈</span>
+                      <b className={m.net < 0 ? "c-minus" : "c-net"}>{won(m.net)}</b>
+                    </div>
+                    <div className="stats-money-row is-sub"><span>지출 (카드 · 법인카드)</span><b>{won(m.expOther)}</b></div>
+                    <div className="stats-money-row is-sub"><span>지출 전체</span><b>{won(m.expAll)}</b></div>
+                    <p className="stats-money-note">토탈 = 현금 − 지출 (현금) · 현금 · 카드에 인삼 · 책은 안 들어가요</p>
+                  </div>
+                  {m.separate && (
+                    <div className="stats-money-box">
+                      <h4>🌿 따로 보는 돈 (위 합계에 안 들어가요)</h4>
+                      {m.separate.map((o) => (
+                        <div key={o.name}>
+                          <div className="stats-money-row"><span>{o.name} 현금</span><b className="c-cash">{won(o.cash)}</b></div>
+                          <div className="stats-money-row"><span>{o.name} 카드</span><b className="c-card">{won(o.card)}</b></div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
 
           {/* 지출 내역 - 날짜/항목/인원, 클릭하면 상세 */}
           {stats.expenseList && stats.expenseList.length > 0 && (
