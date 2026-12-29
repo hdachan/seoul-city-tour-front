@@ -35,6 +35,6 @@ test("화면: 누가 · 언제 맞아요 했는지, 열기 · 맞아요 버튼",
   expect(screen.getByText("12/29 15:40")).toBeInTheDocument();
   fireEvent.click(screen.getAllByText("열기")[0]);
   expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ id: 1, guideName: "김가이드" }));
-  fireEvent.click(screen.getAllByText("✔ 맞아요")[0]);
+  fireEvent.click(screen.getAllByText("✔ 맞게 적음")[0]);
   await waitFor(() => expect(api.checkAdminExpenseCount).toHaveBeenCalledWith(1));
 });

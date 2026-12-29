@@ -66,7 +66,7 @@ function Row({ e, names, onOpen, onCheck }) {
         </button>
         {!e.countChecked && onCheck && (
           <button type="button" className="sct-okbtn" onClick={() => onCheck(e)}>
-            ✔ 맞아요
+            ✔ 맞게 적음
           </button>
         )}
       </td>
@@ -129,10 +129,10 @@ export default function SwapCheckTab({ year: y0, month: m0, onOpen, setError, se
   }, [year, month]);
 
   const check = async (e) => {
-    if (!window.confirm(`${e.guideName} · ${e.expenseType}\n${n0(e.amount)}원 × ${n0(e.headcount)}명\n제대로 적은 거 맞아요?`)) return;
+    if (!window.confirm(`${e.guideName} · ${e.expenseType}\n금액 ${n0(e.amount)}원 × 인원 ${n0(e.headcount)}명\n이대로 맞게 적은 거죠? 확인하면 '맞게 적음'으로 옮겨져요.`)) return;
     try {
       await checkAdminExpenseCount(e.id);
-      setSuccess?.("맞아요로 표시했어요.");
+      setSuccess?.("맞게 적음으로 표시했어요.");
       load();
     } catch (err) {
       setError?.(err.response?.data?.error || "확인 실패");
@@ -176,7 +176,7 @@ export default function SwapCheckTab({ year: y0, month: m0, onOpen, setError, se
           <Group
             tone="open"
             title="🔴 아직 확인 안 함"
-            hint="가이드 화면 위 빨간 상자에 뜨고 있는 것이에요. 바뀌었으면 [열기]로 들어가 고치고, 제대로 적은 거면 [✔ 맞아요]."
+            hint="가이드 화면 위 빨간 상자에 뜨고 있는 것이에요. 바뀌었으면 [열기]로 들어가 고치고, 제대로 적은 거면 [✔ 맞게 적음]."
             rows={g.open}
             names={g.names}
             onOpen={onOpen}
@@ -185,7 +185,7 @@ export default function SwapCheckTab({ year: y0, month: m0, onOpen, setError, se
           />
           <Group
             tone="checked"
-            title="✔ 맞아요 한 것"
+            title="✔ 맞게 적었다고 한 것"
             hint="가이드나 관리자가 제대로 적었다고 한 것이에요. 누가 · 언제 눌렀는지 보여요. 금액이나 인원을 고치면 여기서 빠져요."
             rows={g.checked}
             names={g.names}

@@ -82,7 +82,7 @@ test("그 달에 바뀐 것 같은 지출이 있으면 위에 빨간 상자, 누
   ]);
   render(<GuideFormContent api={api} viewAs={{ username: "kim", name: "김가이드" }} initialDate="2026-12-15" />);
   expect(await screen.findByText("확인할 지출이 1건 있어요")).toBeInTheDocument();
-  fireEvent.click(screen.getByText(/바뀐 것 같음/));
+  fireEvent.click(screen.getAllByText("네, 고칠게요")[0]);
   expect(await screen.findByText("지출 (1건)")).toBeInTheDocument();
 });
 
@@ -111,7 +111,7 @@ describe("✔ 맞아요 (확인함)", () => {
     const api = { ...makeApi(rows), checkGuideExpenseCount: jest.fn(() => ok({})) };
     const confirm = jest.spyOn(window, "confirm").mockReturnValue(true);
     render(<GuideFormContent api={api} viewAs={{ username: "kim", name: "김가이드" }} initialDate="2026-12-15" />);
-    fireEvent.click(await screen.findByText("✔ 맞아요"));
+    fireEvent.click(await screen.findByText("아니요, 맞게 적었어요"));
     await waitFor(() => expect(api.checkGuideExpenseCount).toHaveBeenCalledWith(7));
     confirm.mockRestore();
   });

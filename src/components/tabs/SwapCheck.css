@@ -17,3 +17,17 @@ input.swap-bad, .field input.swap-bad { border-color: #ef4444 !important; backgr
 .swap-go:hover { background: #fef2f2; }
 .swap-ok { flex-shrink: 0; align-self: stretch; padding: 0 12px; border: none; border-left: 1px solid #fecaca; background: #f0fdf4; color: #166534; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .swap-ok:hover { background: #dcfce7; }
+
+/* 질문형: 인원과 금액을 반대로 적으셨나요? [네, 고칠게요] [아니요, 맞게 적었어요] */
+.swap-list { flex-direction: column; }
+.swap-item { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 8px 12px; cursor: default; }
+.swap-item:hover { background: #fff; }
+.swap-what { font-size: 13px; line-height: 1.5; }
+.swap-ask { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.swap-q { font-size: 13px; font-weight: 700; color: #b91c1c; }
+.swap-btns { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.swap-yes, .swap-no { min-height: 32px; padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.swap-yes { border: 1px solid #ef4444; background: #ef4444; color: #fff; }
+.swap-yes:hover { background: #dc2626; }
+.swap-no { border: 1px solid #86efac; background: #f0fdf4; color: #166534; }
+.swap-no:hover { background: #dcfce7; }

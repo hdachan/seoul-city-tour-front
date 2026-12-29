@@ -722,7 +722,7 @@ export default function GuideFormContent({ api = guideApi, viewAs = null, initia
           setActiveTab("expense");
         }}
         onCheck={async (e) => {
-          if (!window.confirm(`${e.expenseType} · ${Number(e.amount).toLocaleString()}원 × ${Number(e.headcount).toLocaleString()}명\n제대로 적은 거 맞아요? 누르면 확인할 지출에서 빠져요.`)) return;
+          if (!window.confirm(`${e.expenseType} · 금액 ${Number(e.amount).toLocaleString()}원 × 인원 ${Number(e.headcount).toLocaleString()}명\n이대로 맞게 적은 거죠? 확인하면 이 상자에서 빠져요.`)) return;
           try {
             await checkGuideExpenseCount(e.id);
             load(year, month);

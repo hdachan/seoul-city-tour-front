@@ -79,25 +79,37 @@ export function SwapIssues({ issues: all, onPick, onCheck }) {
       <div className="swap-list">
         {issues.map((e, i) => (
           <div key={e.id ?? i} className={`swap-item is-${e.level}`}>
-            <button type="button" className="swap-go" onClick={() => onPick(e)}>
-              <b>{md(e.date)}</b> {e.expenseType} · {n0(e.headcount)}
-              {expenseUnit(e.expenseType)} × {n0(e.amount)}원
-              <span className="swap-tag">바뀐 것 같음</span>
-            </button>
-            {onCheck && e.id != null && (
-              <button
-                type="button"
-                className="swap-ok"
-                aria-label={`${md(e.date)} ${e.expenseType} 제대로 적은 거 맞아요`}
-                onClick={() => onCheck(e)}
-              >
-                ✔ 맞아요
-              </button>
-            )}
+            <div className="swap-what">
+              <b>{md(e.date)}</b> {e.expenseType} · 인원 <b>{n0(e.headcount)}
+              {expenseUnit(e.expenseType)}</b> × 금액 <b>{n0(e.amount)}원</b>
+            </div>
+            <div className="swap-ask">
+              <span className="swap-q">인원과 금액을 반대로 적으셨나요?</span>
+              <span className="swap-btns">
+                <button
+                  type="button"
+                  className="swap-yes"
+                  aria-label={`${md(e.date)} ${e.expenseType} 네, 반대로 적었어요`}
+                  onClick={() => onPick(e)}
+                >
+                  네, 고칠게요
+                </button>
+                {onCheck && e.id != null && (
+                  <button
+                    type="button"
+                    className="swap-no"
+                    aria-label={`${md(e.date)} ${e.expenseType} 아니요, 제대로 적었어요`}
+                    onClick={() => onCheck(e)}
+                  >
+                    아니요, 맞게 적었어요
+                  </button>
+                )}
+              </span>
+            </div>
           </div>
         ))}
       </div>
-      <div className="swap-hint">누르면 그날 지출로 가요. 바뀌었으면 수정을 눌러 고치고, 제대로 적은 거면 [✔ 맞아요]를 눌러 주세요.</div>
+      <div className="swap-hint">[네, 고칠게요]를 누르면 그날 지출로 가요. 수정을 눌러 두 칸을 바꿔 주세요. 제대로 적은 거면 [아니요, 맞게 적었어요]를 눌러 주세요.</div>
     </div>
   );
 }
